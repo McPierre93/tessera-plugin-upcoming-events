@@ -13,7 +13,7 @@ tiles:
       cal_3: calendar.schule
       colour_3: pink
       name_3: Kita & Schule
-    sizes: [2x2, 2x4, full]
+    sizes: [2x2, 2x4, 3x2, 4x3, full]
   - tile: agenda
     name: Next
     options: { cal_1: calendar.familie, cal_2: calendar.arbeit, colour_2: blue, cal_3: calendar.schule, colour_3: pink }

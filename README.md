@@ -3,8 +3,9 @@
 The coming events of up to eight Home Assistant calendars as one list on a tile, grouped by day ("Today",
 "Tomorrow", "Tue 22 Dec"), each with its time, title and place, and a stripe in the colour of its calendar.
 
-- A single cell shows the next event; 2x1 two or three, 2x2 five to seven, and up to 2x4 or the whole page a long list
-  (on a 10-inch screen about ten events).
+- A single cell shows the next event; 2x1 two or three, 2x2 five to seven, a tall tile a long list. A wide tile (four
+  cells across on a 10-inch screen, or the whole page) puts the list in columns, read from left to right: up to twenty
+  events.
 - An event that runs now says "now" on a soft ground; a whole-day event says "all day"; an event of several days says
   "until Wed 23 Dec", and stands under Today while it runs.
 - What does not fit is left out; there is no scrolling.
@@ -13,7 +14,8 @@ The coming events of up to eight Home Assistant calendars as one list on a tile,
 ## Set up
 
 1. Add the plugin to a screen in Tessera. The screen builds once.
-2. In Layout, place the **Events** tile from the library's Plugins group, at any size from 1x1 to 2x4.
+2. In Layout, place the **Events** tile from the library's Plugins group, at any size from a single cell to the whole
+   page.
 3. In the inspector, open **Calendar 1** and choose a calendar. Give it a colour, and a name if the calendar's own is
    long (the name stands in the legend at the foot of a tall tile). Do the same for up to seven more calendars.
 4. Optional: in the plugin's details on the screen's Plugins tab, under **Settings**, set **Days ahead** (1 to 60,

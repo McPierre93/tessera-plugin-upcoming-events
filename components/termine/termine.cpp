@@ -13,8 +13,9 @@ namespace ui = tessera::ui;
 // ---- Limits ----
 
 static constexpr int SLOTS = 8;          // places for a calendar on a tile (the manifest's cal_1 .. cal_8)
-static constexpr int MAX_ROWS = 10;      // events drawn at most (the manifest's memory counts these)
-static constexpr int MAX_HEADS = 5;      // day headings drawn at most
+static constexpr int MAX_ROWS = 20;      // events drawn at most (the manifest's memory counts these)
+static constexpr int MAX_HEADS = 10;     // day headings drawn at most (a day goes on at the top of the next column)
+static constexpr int MAX_COLS = 3;       // columns of a wide tile
 static constexpr int MAX_KEPT = 64;      // events kept of one answer
 static constexpr uint32_t REFRESH_S = 15 * 60;   // a new ask every 15 minutes
 static constexpr uint32_t ANSWER_WAIT_S = 45;    // an ask without an answer by then has failed
@@ -570,49 +571,69 @@ class AgendaTile : public tessera::Tile {
       words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running);
     }
 
-    // Side by side (time, then title) where the time column takes at most two fifths of the width, else one under the
+    const int head_h = ui::line_height(Font::BODY);
+    const int title_h = ui::line_height(Font::BODY_LARGE);
+    const int meta_h = ui::line_height(Font::BODY);
+    const int legend_h = std::max(head_h, ui::px(10));
+
+    // A wide tile (a large one on a 10-inch screen, the whole page) puts the list in columns, read from left to right,
+    // each wide enough for a time and a title beside it. It keeps the foot for the legend from the start.
+    const int gutter = ui::px(ui::large() ? 20 : 12);
+    const int min_col = ui::text_width("00:00\u201300:00", Font::BODY_LARGE) * 16 / 5;
+    const int cols = std::max(1, std::min(MAX_COLS, (width_ + gutter) / std::max(1, min_col + gutter)));
+    const int col_w = (width_ - gutter * (cols - 1)) / cols;
+    const bool legend_kept = cols > 1 && calendars_ > 1;
+    const int list_h = legend_kept ? height_ - legend_h - gap * 2 : height_;
+    note_w = std::min(note_w, col_w / 2);
+
+    // Side by side (time, then title) where the time column takes at most two fifths of the column, else one under the
     // other (the time above the title), as on a single cell.
     const int stripe_w = std::max(3, ui::px(4));
     const int inset = stripe_w + ui::px(ui::large() ? 10 : 6);
     Font time_font = Font::BODY_LARGE;
     int time_w = 0;
     for (int i = 0; i < n; ++i) time_w = std::max(time_w, ui::text_width(words[i].time, time_font));
-    if (time_w > (width_ - inset) * 2 / 5) {
+    if (time_w > (col_w - inset) * 2 / 5) {
       time_font = Font::BODY;
       time_w = 0;
       for (int i = 0; i < n; ++i) time_w = std::max(time_w, ui::text_width(words[i].time, time_font));
     }
-    const bool side = time_w + ui::px(10) <= (width_ - inset) * 2 / 5;
+    const bool side = time_w + ui::px(10) <= (col_w - inset) * 2 / 5;
     const int column = side ? time_w + ui::px(ui::large() ? 14 : 8) : 0;
-
-    const int head_h = ui::line_height(Font::BODY);
     const int time_h = ui::line_height(time_font);
-    const int title_h = ui::line_height(Font::BODY_LARGE);
-    const int meta_h = ui::line_height(Font::BODY);
 
-    int y = 0;
+    int y = 0, col = 0;
     int32_t day = INT32_MIN;
     int i = 0;
     for (; i < n && used_rows < MAX_ROWS; ++i) {
       const Event &e = events_[order[i]];
       const Words &w = words[i];
+      const int x0 = col * (col_w + gutter);
       const int line_h = side ? std::max(time_h, title_h) : time_h + title_h;
       const bool new_day = w.day != day;
-      const int head_space = new_day ? (used_heads ? gap * 2 : 0) + head_h + gap / 2 : 0;
+      const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
       int row_h = line_h + (w.meta.empty() ? 0 : meta_h);
-      // A day heading needs room for its first event under it; an event whose second line does not fit goes without.
-      if (y + head_space + row_h > height_) {
-        if (!w.meta.empty() && y + head_space + line_h <= height_) row_h = line_h;
+      // A day heading needs room for its first event under it. What does not fit goes on in the next column, under its
+      // day's heading again; in the last column an event whose second line does not fit goes without.
+      if (y + head_space + row_h > list_h) {
+        if (y && col + 1 < cols) {
+          ++col;
+          y = 0;
+          day = INT32_MIN;
+          --i;
+          continue;
+        }
+        if (!w.meta.empty() && y + head_space + line_h <= list_h) row_h = line_h;
         else break;
       }
       if (new_day) {
         if (used_heads >= MAX_HEADS) break;
-        y += used_heads ? gap * 2 : 0;
+        y += y ? gap * 2 : 0;
         lv_obj_t *head = heads_[used_heads++];
         ui::set_text(head, capitals(day_name(w.day)));
         // The first heading leaves room on its right for the note that the list is not up to date.
         const int right = used_heads == 1 && !note.empty() ? note_w + ui::px(6) : 0;
-        place(head, 0, y, width_ - right, head_h);
+        place(head, x0, y, col_w - right, head_h);
         shown(head, true);
         y += head_h + gap / 2;
         day = w.day;
@@ -620,28 +641,28 @@ class AgendaTile : public tessera::Tile {
       Row &row = rows_[used_rows++];
       const lv_color_t colour = hue_color(slots_[e.slot].hue);
       fill(row.stripe, colour);
-      place(row.stripe, 0, y + ui::px(2), stripe_w, row_h - ui::px(4));
+      place(row.stripe, x0, y + ui::px(2), stripe_w, row_h - ui::px(4));
       shown(row.stripe, true);
       // What runs now stands on a soft ground, its time in the accent.
-      if (w.running) place(row.glow, 0, y, width_, row_h);
+      if (w.running) place(row.glow, x0, y, col_w, row_h);
       shown(row.glow, w.running);
       ui::set_font(row.time, time_font);
       ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
       ui::set_text(row.time, w.time);
       ui::set_text(row.title, e.title);
       if (side) {
-        place(row.time, inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
-        place(row.title, inset + column, y + (line_h - title_h) / 2, width_ - inset - column - ui::px(4), title_h);
+        place(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
+        place(row.title, x0 + inset + column, y + (line_h - title_h) / 2, col_w - inset - column - ui::px(4), title_h);
       } else {
-        place(row.time, inset, y, width_ - inset - ui::px(4), time_h);
-        place(row.title, inset, y + time_h, width_ - inset - ui::px(4), title_h);
+        place(row.time, x0 + inset, y, col_w - inset - ui::px(4), time_h);
+        place(row.title, x0 + inset, y + time_h, col_w - inset - ui::px(4), title_h);
       }
       shown(row.time, true);
       shown(row.title, true);
       const bool meta = row_h > line_h;
       if (meta) {
         ui::set_text(row.meta, w.meta);
-        place(row.meta, inset + column, y + line_h, width_ - inset - column - ui::px(4), meta_h);
+        place(row.meta, x0 + inset + column, y + line_h, col_w - inset - column - ui::px(4), meta_h);
       }
       shown(row.meta, meta);
       y += row_h + gap;
@@ -651,14 +672,13 @@ class AgendaTile : public tessera::Tile {
     if (!note.empty()) {
       ui::set_text(note_, note);
       lv_obj_set_style_text_align(note_, LV_TEXT_ALIGN_RIGHT, 0);
-      place(note_, width_ - note_w, 0, note_w, head_h);
+      place(note_, col_w - note_w, 0, note_w, head_h);
     }
     shown(note_, !note.empty());
 
     // A legend of the calendars at the foot, when every event fit and there is room: a colour says nothing by itself.
     const bool all_fit = i >= count || used_rows >= MAX_ROWS;
-    const int legend_h = std::max(head_h, ui::px(10));
-    if (calendars_ > 1 && all_fit && y + gap + legend_h <= height_) {
+    if (calendars_ > 1 && (legend_kept || (all_fit && y + gap + legend_h <= height_))) {
       const int mark = ui::px(ui::large() ? 10 : 8);
       int x = 0;
       const int ly = height_ - legend_h;

@@ -3,7 +3,7 @@
 # of its calendars), merges and sorts them on the screen, and keeps the last good list when an ask fails.
 # Every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: termine
-version: 0.1.0
+version: 0.2.0
 # 0.26: options of kind entity (0.15) in groups, and more than 12 options on a tile; 0.27: the theme's instrument
 # roles, whose glow is the green of a calendar.
 api: "0.27"
@@ -26,11 +26,12 @@ tiles:
   - id: agenda
     name: tile_name
     icon: calendar
-    # 1x1 the next event, 2x1 two or three, 2x2 five to seven, up to 2x4 (and the whole page) for a tall list.
-    sizes: { min: 1x1, max: 2x4, full: true }
-    # At most 10 rows of an event (a stripe, a highlight, three labels), 5 day headings, a legend of 8 calendars and
-    # three labels for what it waits for or that the list is not up to date.
-    memory: 7000
+    # 1x1 the next event, 2x1 two or three, 2x2 five to seven; a wide tile (the editor offers what the screen's grid
+    # takes, up to the whole page) puts the list in up to three columns.
+    sizes: { min: 1x1, max: 9x9, full: true }
+    # At most 20 rows of an event (a stripe, a highlight, three labels), 10 day headings, a legend of 8 calendars and
+    # two labels for what it waits for or that the list is not up to date.
+    memory: 12000
     example: tile_example
     # Eight places for a calendar: the calendar itself (chosen per tile, no build), its colour and an optional name.
     # A place without a calendar is left out.
