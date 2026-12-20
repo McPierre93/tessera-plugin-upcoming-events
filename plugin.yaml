@@ -1,4 +1,4 @@
 # What a screen gets when it takes this plugin: the component that registers the tile. Its settings (days ahead, the
 # place, the end time) are options of each tile, chosen in the editor's inspector beside the calendars.
 
-termine:
+upcoming_events:

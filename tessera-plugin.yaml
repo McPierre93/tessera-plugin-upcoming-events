@@ -1,8 +1,8 @@
-# Termine: the coming events of up to seven Home Assistant calendars as one list, grouped by day, each calendar in a
+# Upcoming Events: the coming events of up to seven Home Assistant calendars as one list, grouped by day, each calendar in a
 # colour of its own. The tile asks Home Assistant for the events through the app (calendar.get_events, one ask for all
 # of its calendars), merges and sorts them on the screen, and keeps the last good list when an ask fails.
 # Every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
-id: termine
+id: upcoming_events
 version: 0.2.1
 # 0.26: options of kind entity (0.15) in groups, and more than 12 options on a tile; 0.27: the theme's instrument
 # roles, whose glow is the green of a calendar.

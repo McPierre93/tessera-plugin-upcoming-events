@@ -4,7 +4,7 @@
 # them when they lie in the past (the long holiday keeps one running until 2027-01-08).
 tiles:
   - tile: agenda
-    name: Termine
+    name: Upcoming Events
     options:
       cal_1: calendar.familie
       colour_1: green

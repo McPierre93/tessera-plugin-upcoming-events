@@ -1,7 +1,9 @@
 # Changelog
 
 ## 0.2.1 - 2026-12-20
-- The plugin and its tile are called **Upcoming Events** in every language.
+- The plugin and its tile are called **Upcoming Events** in every language, and its id is `upcoming_events` (was
+  `termine`). Tessera takes it as another plugin: remove the old one from the screen, add this one and set its tile up
+  again.
 
 ## 0.2.0 - 2026-12-20
 - The tile takes any size the screen's grid offers, not only up to 2x4. A wide tile puts the list in up to three

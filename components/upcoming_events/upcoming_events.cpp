@@ -1,4 +1,4 @@
-#include "termine.h"
+#include "upcoming_events.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -6,7 +6,7 @@
 #include <cstring>
 #include <string>
 
-namespace esphome::termine {
+namespace esphome::upcoming_events {
 
 using tessera::Font;
 namespace ui = tessera::ui;
@@ -217,7 +217,7 @@ struct Row {
 
 class AgendaTile : public tessera::Tile {
  public:
-  explicit AgendaTile(Termine *plugin) : plugin_(plugin) {}
+  explicit AgendaTile(UpcomingEvents *plugin) : plugin_(plugin) {}
   ~AgendaTile() override { plugin_->leave(this); }
 
   void create(const tessera::TileContext &c) override {
@@ -678,7 +678,7 @@ class AgendaTile : public tessera::Tile {
     shown(note_, !note.empty());
   }
 
-  Termine *plugin_;
+  UpcomingEvents *plugin_;
   Slot slots_[SLOTS];
   int calendars_ = 0;
   int width_ = 0, height_ = 0;
@@ -703,14 +703,14 @@ class AgendaTile : public tessera::Tile {
 
 // ---- The plugin ----
 
-void Termine::setup() { add_tile("agenda", [this]() { return new AgendaTile(this); }); }
+void UpcomingEvents::setup() { add_tile("agenda", [this]() { return new AgendaTile(this); }); }
 
-void Termine::join(AgendaTile *tile) { tiles_.push_back(tile); }
+void UpcomingEvents::join(AgendaTile *tile) { tiles_.push_back(tile); }
 
-void Termine::leave(AgendaTile *tile) { tiles_.erase(std::remove(tiles_.begin(), tiles_.end(), tile), tiles_.end()); }
+void UpcomingEvents::leave(AgendaTile *tile) { tiles_.erase(std::remove(tiles_.begin(), tiles_.end(), tile), tiles_.end()); }
 
-void Termine::on_message(JsonObjectConst message) {
+void UpcomingEvents::on_message(JsonObjectConst message) {
   for (AgendaTile *tile : tiles_) tile->answer(message);
 }
 
-}  // namespace esphome::termine
+}  // namespace esphome::upcoming_events

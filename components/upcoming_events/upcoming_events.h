@@ -3,12 +3,12 @@
 #include "esphome/components/smart_display/plugin_api.h"
 #include <vector>
 
-namespace esphome::termine {
+namespace esphome::upcoming_events {
 
 class AgendaTile;
 
 // The plugin: the tile "agenda". It hands each tile the answer to its own question.
-class Termine : public Component, public tessera::Plugin {
+class UpcomingEvents : public Component, public tessera::Plugin {
  public:
   void setup() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
@@ -22,4 +22,4 @@ class Termine : public Component, public tessera::Plugin {
   std::vector<AgendaTile *> tiles_;  // a few pointers, kept as long as the plugin
 };
 
-}  // namespace esphome::termine
+}  // namespace esphome::upcoming_events
