@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1 - 2026-12-20
+- The plugin and its tile are called **Upcoming Events** in every language.
+
 ## 0.2.0 - 2026-12-20
 - The tile takes any size the screen's grid offers, not only up to 2x4. A wide tile puts the list in up to three
   columns and shows up to twenty events.

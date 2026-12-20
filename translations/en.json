@@ -17,9 +17,9 @@
     "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec"
   },
   "app": {
-    "name": "Events",
+    "name": "Upcoming Events",
     "summary": "The coming events of your Home Assistant calendars as one list, by day, each calendar in its colour.",
-    "tile_name": "Events",
+    "tile_name": "Upcoming Events",
     "tile_example": "Today 14:00 Dentist",
     "slot_1": "Calendar 1", "slot_2": "Calendar 2", "slot_3": "Calendar 3", "slot_4": "Calendar 4",
     "slot_5": "Calendar 5", "slot_6": "Calendar 6", "slot_7": "Calendar 7",

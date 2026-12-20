@@ -17,9 +17,9 @@
     "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez"
   },
   "app": {
-    "name": "Termine",
+    "name": "Upcoming Events",
     "summary": "Die nächsten Termine deiner Home-Assistant-Kalender als Liste, nach Tagen, jeder Kalender in seiner Farbe.",
-    "tile_name": "Termine",
+    "tile_name": "Upcoming Events",
     "tile_example": "Heute 14:00 Zahnarzt",
     "slot_1": "Kalender 1", "slot_2": "Kalender 2", "slot_3": "Kalender 3", "slot_4": "Kalender 4",
     "slot_5": "Kalender 5", "slot_6": "Kalender 6", "slot_7": "Kalender 7",
