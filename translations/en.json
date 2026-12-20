@@ -31,7 +31,7 @@
     "calendar_hint": "Leave it empty to use this place for nothing.",
     "colour": "Colour",
     "name": "Name",
-    "name_hint": "Optional: shown in the legend. Empty takes the calendar's own name.",
+    "name_hint": "Optional: shown in colour beside each event. Empty takes the calendar's own name.",
     "colour_green": "Green", "colour_blue": "Blue", "colour_pink": "Pink", "colour_yellow": "Yellow",
     "colour_purple": "Purple", "colour_magenta": "Magenta", "colour_orange": "Orange", "colour_teal": "Turquoise",
     "colour_red": "Red", "colour_gray": "Grey",

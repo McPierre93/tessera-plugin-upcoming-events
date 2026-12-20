@@ -29,9 +29,9 @@ tiles:
     # 1x1 the next event, 2x1 two or three, 2x2 five to seven; a wide tile (the editor offers what the screen's grid
     # takes, up to the whole page) puts the list in up to three columns.
     sizes: { min: 1x1, max: 9x9, full: true }
-    # At most 20 rows of an event (a stripe, a highlight, three labels), 10 day headings, a legend of 8 calendars and
-    # two labels for what it waits for or that the list is not up to date.
-    memory: 12000
+    # At most 20 rows of an event (a stripe, a highlight, four labels: time, title, calendar, place), 10 day headings
+    # and two labels for what it waits for or that the list is not up to date.
+    memory: 12500
     example: tile_example
     # Eight places for a calendar: the calendar itself (chosen per tile, no build), its colour and an optional name.
     # A place without a calendar is left out.

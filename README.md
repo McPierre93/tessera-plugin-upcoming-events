@@ -17,7 +17,8 @@ The coming events of up to eight Home Assistant calendars as one list on a tile,
 2. In Layout, place the **Events** tile from the library's Plugins group, at any size from a single cell to the whole
    page.
 3. In the inspector, open **Calendar 1** and choose a calendar. Give it a colour, and a name if the calendar's own is
-   long (the name stands in the legend at the foot of a tall tile). Do the same for up to seven more calendars.
+   long (with two calendars or more, the name stands in its colour beside each event). Do the same for up to seven
+   more calendars.
 4. Optional: in the plugin's details on the screen's Plugins tab, under **Settings**, set **Days ahead** (1 to 60,
    default 14), **Show location** and **Show end time** (both on by default). They hold for every Events tile on that
    screen, and are also on the screen's own settings page.

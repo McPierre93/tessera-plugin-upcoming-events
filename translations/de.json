@@ -31,7 +31,7 @@
     "calendar_hint": "Leer lassen, wenn dieser Platz nicht gebraucht wird.",
     "colour": "Farbe",
     "name": "Name",
-    "name_hint": "Optional, steht in der Legende. Leer: der Name des Kalenders.",
+    "name_hint": "Optional, steht farbig neben jedem Termin. Leer: der Name des Kalenders.",
     "colour_green": "Grün", "colour_blue": "Blau", "colour_pink": "Pink", "colour_yellow": "Gelb",
     "colour_purple": "Lila", "colour_magenta": "Magenta", "colour_orange": "Orange", "colour_teal": "Türkis",
     "colour_red": "Rot", "colour_gray": "Grau",

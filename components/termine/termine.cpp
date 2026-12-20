@@ -211,11 +211,7 @@ struct Event {
 };
 
 struct Row {
-  lv_obj_t *glow{}, *stripe{}, *time{}, *title{}, *meta{};
-};
-
-struct LegendItem {
-  lv_obj_t *mark{}, *name{};
+  lv_obj_t *glow{}, *stripe{}, *time{}, *title{}, *who{}, *meta{};  // who: the calendar's name, in its colour
 };
 
 class AgendaTile : public tessera::Tile {
@@ -250,20 +246,15 @@ class AgendaTile : public tessera::Tile {
       row.stripe = ui::block(c.parent, theme::SLATE);
       lv_obj_set_style_radius(row.stripe, ui::px(2), 0);
       row.time = ui::label(c.parent, Font::BODY_LARGE, theme::INK_SOFT);
-      row.title = ui::label(c.parent, Font::BODY_LARGE, theme::INK);
+      row.title = ui::label(c.parent, Font::TITLE, theme::INK);
+      row.who = ui::label(c.parent, Font::BODY, theme::MUTED);
+      lv_obj_set_style_text_align(row.who, LV_TEXT_ALIGN_RIGHT, 0);
       row.meta = ui::label(c.parent, Font::BODY, theme::MUTED);
-      for (lv_obj_t *part : {row.glow, row.stripe, row.time, row.title, row.meta}) shown(part, false);
+      for (lv_obj_t *part : {row.glow, row.stripe, row.time, row.title, row.who, row.meta}) shown(part, false);
     }
     for (auto &head : heads_) {
       head = ui::label(c.parent, Font::BODY, theme::MUTED);
       shown(head, false);
-    }
-    for (auto &item : legend_) {
-      item.mark = ui::block(c.parent, theme::SLATE);
-      lv_obj_set_style_radius(item.mark, ui::px(2), 0);
-      item.name = ui::label(c.parent, Font::BODY, theme::MUTED);
-      shown(item.mark, false);
-      shown(item.name, false);
     }
     middle_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
     lv_obj_set_style_text_align(middle_, LV_TEXT_ALIGN_CENTER, 0);
@@ -334,10 +325,9 @@ class AgendaTile : public tessera::Tile {
       fill(row.glow, ui::color(theme::ACCENT_TINT));
     }
     for (auto &head : heads_) ui::set_color(head, theme::MUTED);
-    for (auto &item : legend_) ui::set_color(item.name, theme::MUTED);
     ui::set_color(middle_, theme::MUTED);
     ui::set_color(note_, theme::SUBTLE);
-    paint(tessera::epoch());  // the stripes and the times take their colours there
+    paint(tessera::epoch());  // the stripes, the times and the calendars' names take their colours there
   }
 
   // A tap asks again at once.
@@ -531,7 +521,7 @@ class AgendaTile : public tessera::Tile {
     const std::string note = stale_ && have_list_ ? word("stale") : "";
     const int note_w = note.empty() ? 0 : std::min(width_ / 2, ui::text_width(note, Font::BODY) + ui::px(2));
 
-    int used_rows = 0, used_heads = 0, used_legend = 0;
+    int used_rows = 0, used_heads = 0;
     if (!message.empty()) {
       // A word in the middle, and under it that the list is not up to date.
       const int h = ui::line_height(Font::BODY_LARGE);
@@ -547,20 +537,23 @@ class AgendaTile : public tessera::Tile {
       shown(note_, !note.empty());
     } else {
       shown(middle_, false);
-      lay_out(shown_events, count, now, gap, note, note_w, used_rows, used_heads, used_legend);
+      lay_out(shown_events, count, now, gap, note, note_w, used_rows, used_heads);
     }
     for (int i = used_rows; i < MAX_ROWS; ++i)
-      for (lv_obj_t *part : {rows_[i].glow, rows_[i].stripe, rows_[i].time, rows_[i].title, rows_[i].meta})
+      for (lv_obj_t *part : {rows_[i].glow, rows_[i].stripe, rows_[i].time, rows_[i].title, rows_[i].who, rows_[i].meta})
         shown(part, false);
     for (int i = used_heads; i < MAX_HEADS; ++i) shown(heads_[i], false);
-    for (int i = used_legend; i < SLOTS; ++i) {
-      shown(legend_[i].mark, false);
-      shown(legend_[i].name, false);
-    }
+  }
+
+  // The name a calendar goes by on the tile: the one given in the editor, else its own, else its id.
+  std::string slot_name(int s) const {
+    if (slots_[s].name[0]) return slots_[s].name;
+    if (slots_[s].own_name[0]) return slots_[s].own_name;
+    return strchr(slots_[s].entity, '.') + 1;
   }
 
   void lay_out(const int *order, int count, uint32_t now, int gap, const std::string &note, int note_w, int &used_rows,
-               int &used_heads, int &used_legend) {
+               int &used_heads) {
     // The words of each event that may show, for the width of the time column.
     struct Words { std::string time, meta; bool running; int32_t day; };
     Words words[MAX_ROWS];
@@ -572,18 +565,18 @@ class AgendaTile : public tessera::Tile {
     }
 
     const int head_h = ui::line_height(Font::BODY);
-    const int title_h = ui::line_height(Font::BODY_LARGE);
+    const int title_h = ui::line_height(Font::TITLE);
     const int meta_h = ui::line_height(Font::BODY);
-    const int legend_h = std::max(head_h, ui::px(10));
+    // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line.
+    const bool names = calendars_ > 1;
 
     // A wide tile (a large one on a 10-inch screen, the whole page) puts the list in columns, read from left to right,
-    // each wide enough for a time and a title beside it. It keeps the foot for the legend from the start.
+    // each wide enough for a time and a title beside it.
     const int gutter = ui::px(ui::large() ? 20 : 12);
     const int min_col = ui::text_width("00:00\u201300:00", Font::BODY_LARGE) * 16 / 5;
     const int cols = std::max(1, std::min(MAX_COLS, (width_ + gutter) / std::max(1, min_col + gutter)));
     const int col_w = (width_ - gutter * (cols - 1)) / cols;
-    const bool legend_kept = cols > 1 && calendars_ > 1;
-    const int list_h = legend_kept ? height_ - legend_h - gap * 2 : height_;
+    const int list_h = height_;
     note_w = std::min(note_w, col_w / 2);
 
     // Side by side (time, then title) where the time column takes at most two fifths of the column, else one under the
@@ -650,15 +643,29 @@ class AgendaTile : public tessera::Tile {
       ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
       ui::set_text(row.time, w.time);
       ui::set_text(row.title, e.title);
+      // The calendar's name takes at most a third of the line it stands on: beside the title, or on a narrow tile
+      // beside the time above it.
+      const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
+      int who_w = 0;
+      if (names) {
+        const std::string who = slot_name(e.slot);
+        who_w = std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3);
+        ui::set_text(row.who, who);
+        lv_obj_set_style_text_color(row.who, colour, 0);
+      }
+      const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
       if (side) {
         place(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
-        place(row.title, x0 + inset + column, y + (line_h - title_h) / 2, col_w - inset - column - ui::px(4), title_h);
+        place(row.title, x0 + inset + column, y + (line_h - title_h) / 2, line_w - who_gap, title_h);
+        if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
       } else {
-        place(row.time, x0 + inset, y, col_w - inset - ui::px(4), time_h);
-        place(row.title, x0 + inset, y + time_h, col_w - inset - ui::px(4), title_h);
+        place(row.time, x0 + inset, y, line_w - who_gap, time_h);
+        place(row.title, x0 + inset, y + time_h, line_w, title_h);
+        if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
       }
       shown(row.time, true);
       shown(row.title, true);
+      shown(row.who, who_w > 0);
       const bool meta = row_h > line_h;
       if (meta) {
         ui::set_text(row.meta, w.meta);
@@ -675,29 +682,6 @@ class AgendaTile : public tessera::Tile {
       place(note_, col_w - note_w, 0, note_w, head_h);
     }
     shown(note_, !note.empty());
-
-    // A legend of the calendars at the foot, when every event fit and there is room: a colour says nothing by itself.
-    const bool all_fit = i >= count || used_rows >= MAX_ROWS;
-    if (calendars_ > 1 && (legend_kept || (all_fit && y + gap + legend_h <= height_))) {
-      const int mark = ui::px(ui::large() ? 10 : 8);
-      int x = 0;
-      const int ly = height_ - legend_h;
-      for (int s = 0; s < SLOTS && used_legend < SLOTS; ++s) {
-        if (!slots_[s].used) continue;
-        std::string name = slots_[s].name[0] ? slots_[s].name : slots_[s].own_name;
-        if (name.empty()) name = strchr(slots_[s].entity, '.') + 1;
-        const int w = mark + ui::px(4) + ui::text_width(name, Font::BODY) + ui::px(2);
-        if (x + w > width_) break;
-        LegendItem &item = legend_[used_legend++];
-        fill(item.mark, hue_color(slots_[s].hue));
-        place(item.mark, x, ly + (legend_h - mark) / 2, mark, mark);
-        ui::set_text(item.name, name);
-        place(item.name, x + mark + ui::px(4), ly + (legend_h - head_h) / 2, w - mark - ui::px(4), head_h);
-        shown(item.mark, true);
-        shown(item.name, true);
-        x += w + ui::px(ui::large() ? 14 : 10);
-      }
-    }
   }
 
   Termine *plugin_;
@@ -720,7 +704,6 @@ class AgendaTile : public tessera::Tile {
 
   Row rows_[MAX_ROWS];
   lv_obj_t *heads_[MAX_HEADS]{};
-  LegendItem legend_[SLOTS];
   lv_obj_t *middle_{}, *note_{};
 };
 
