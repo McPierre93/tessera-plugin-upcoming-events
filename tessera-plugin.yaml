@@ -47,22 +47,22 @@ tiles:
           { value: purple, label: colour_purple }, { value: magenta, label: colour_magenta },
           { value: orange, label: colour_orange }, { value: teal, label: colour_teal },
           { value: red, label: colour_red }, { value: gray, label: colour_gray } ] }
-      - { id: name_1, kind: text, group: slot_1, label: name, hint: name_hint }
+      - { id: name_1, kind: text, group: slot_1, label: cal_name, hint: cal_name_hint }
       - { id: cal_2, kind: entity, domains: [calendar], group: slot_2, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_2, group: slot_2, default: blue }
-      - { id: name_2, kind: text, group: slot_2, label: name, hint: name_hint }
+      - { id: name_2, kind: text, group: slot_2, label: cal_name, hint: cal_name_hint }
       - { id: cal_3, kind: entity, domains: [calendar], group: slot_3, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_3, group: slot_3, default: pink }
-      - { id: name_3, kind: text, group: slot_3, label: name, hint: name_hint }
+      - { id: name_3, kind: text, group: slot_3, label: cal_name, hint: cal_name_hint }
       - { id: cal_4, kind: entity, domains: [calendar], group: slot_4, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_4, group: slot_4, default: yellow }
-      - { id: name_4, kind: text, group: slot_4, label: name, hint: name_hint }
+      - { id: name_4, kind: text, group: slot_4, label: cal_name, hint: cal_name_hint }
       - { id: cal_5, kind: entity, domains: [calendar], group: slot_5, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_5, group: slot_5, default: purple }
-      - { id: name_5, kind: text, group: slot_5, label: name, hint: name_hint }
+      - { id: name_5, kind: text, group: slot_5, label: cal_name, hint: cal_name_hint }
       - { id: cal_6, kind: entity, domains: [calendar], group: slot_6, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_6, group: slot_6, default: magenta }
-      - { id: name_6, kind: text, group: slot_6, label: name, hint: name_hint }
+      - { id: name_6, kind: text, group: slot_6, label: cal_name, hint: cal_name_hint }
       - { id: cal_7, kind: entity, domains: [calendar], group: slot_7, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_7, group: slot_7, default: orange }
-      - { id: name_7, kind: text, group: slot_7, label: name, hint: name_hint }
+      - { id: name_7, kind: text, group: slot_7, label: cal_name, hint: cal_name_hint }
