@@ -1,0 +1,33 @@
+# Events (Termine)
+
+The coming events of up to eight Home Assistant calendars as one list on a tile, grouped by day ("Today",
+"Tomorrow", "Tue 22 Dec"), each with its time, title and place, and a stripe in the colour of its calendar.
+
+- A single cell shows the next event; 2x1 two or three, 2x2 five to seven, and up to 2x4 or the whole page a long list
+  (on a 10-inch screen about ten events).
+- An event that runs now says "now" on a soft ground; a whole-day event says "all day"; an event of several days says
+  "until Wed 23 Dec", and stands under Today while it runs.
+- What does not fit is left out; there is no scrolling.
+- When Home Assistant cannot be asked, the tile keeps its last list and says "not up to date" in its top corner.
+
+## Set up
+
+1. Add the plugin to a screen in Tessera. The screen builds once.
+2. In Layout, place the **Events** tile from the library's Plugins group, at any size from 1x1 to 2x4.
+3. In the inspector, open **Calendar 1** and choose a calendar. Give it a colour, and a name if the calendar's own is
+   long (the name stands in the legend at the foot of a tall tile). Do the same for up to seven more calendars.
+4. Optional: in the plugin's details on the screen's Plugins tab, under **Settings**, set **Days ahead** (1 to 60,
+   default 14), **Show location** and **Show end time** (both on by default). They hold for every Events tile on that
+   screen, and are also on the screen's own settings page.
+
+## Good to know
+
+- The tile asks Home Assistant for the events (`calendar.get_events`, one call for all of its calendars) when it
+  appears, every 15 minutes, just after midnight, and when you tap it. Failed asks are tried again after 1, 2 and then
+  every 5 minutes.
+- Times are shown in the screen's time zone and in its clock format (24 hours or AM/PM, as the screen is set).
+- Home Assistant's answer reaches the screen bounded to about 3 KB: titles and places are cut at 48 bytes, and with many
+  events the latest ones of each calendar are dropped. The tile then shows nothing after the last event it is sure of,
+  so no event is missing in between. Lower **Days ahead** if a busy calendar crowds out the others.
+- The colours are the screen's own theme colours nearest to each name, a little darker on the light look.
+- Nothing leaves your home: the plugin talks to Home Assistant only, through the Tessera app.

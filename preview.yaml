@@ -1,0 +1,69 @@
+# What tools/preview.py shows (docs/PREVIEW.md): three calendars in three colours, and the answer of
+# calendar.get_events the tiles ask for. Times are made from the moment of the run ("{now+2h}"), so a running event
+# runs and nothing has passed. The bench writes no date without a time, so the whole-day events have fixed dates: move
+# them when they lie in the past (the long holiday keeps one running until 2027-01-08).
+tiles:
+  - tile: agenda
+    name: Termine
+    options:
+      cal_1: calendar.familie
+      colour_1: green
+      cal_2: calendar.arbeit
+      colour_2: blue
+      cal_3: calendar.schule
+      colour_3: pink
+      name_3: Kita & Schule
+    sizes: [2x2, 2x4, full]
+  - tile: agenda
+    name: Next
+    options: { cal_1: calendar.familie, cal_2: calendar.arbeit, colour_2: blue, cal_3: calendar.schule, colour_3: pink }
+    sizes: [1x1, 2x1]
+  - tile: agenda
+    name: Empty calendar
+    options: { cal_1: calendar.leer }
+    sizes: [2x1]
+  - tile: agenda
+    name: No calendar
+    sizes: [1x1]
+
+states:
+  calendar.familie:
+    state: "on"
+    attributes: { friendly_name: Familie, message: Zahnarzt }
+  calendar.arbeit:
+    state: "off"
+    attributes: { friendly_name: Arbeit }
+  calendar.schule:
+    state: "off"
+    attributes: { friendly_name: Schule }
+  calendar.leer:
+    state: "off"
+    attributes: { friendly_name: Leer }
+
+commands:
+  "call_service:calendar.get_events":
+    calendar.familie:
+      events:
+        # Running now: "jetzt" on a soft ground.
+        - { start: "{now-30m}", end: "{now+45m}", summary: Zahnarzt, location: "Praxis Dr. Muster, Hauptstr. 5" }
+        # A long title, cut with dots.
+        - { start: "{now+1d}", end: "{now+1d}", summary: "Elternabend Klasse 4b mit Wahl der Elternvertreter", location: Grundschule }
+        # Several days, with a time: "bis ..." under it.
+        - { start: "{now+2d}", end: "{now+4d}", summary: Besuch bei Oma, location: Hamburg }
+    calendar.arbeit:
+      events:
+        # No place.
+        - { start: "{now+3h}", end: "{now+4h}", summary: Teammeeting }
+        - { start: "{now+1d}", end: "{now+1d}", summary: Vorstandssitzung, location: Raum 2.14 }
+        - { start: "{now+5d}", end: "{now+5d}", summary: Quartalsabschluss }
+    calendar.schule:
+      events:
+        # Whole days: a holiday running for weeks, and single days.
+        - { start: "2026-12-19", end: "2027-01-09", summary: Weihnachtsferien }
+        - { start: "2026-12-22", end: "2026-12-23", summary: Müllabfuhr }
+        - { start: "2026-12-29", end: "2026-12-30", summary: Müllabfuhr }
+        - { start: "2027-01-05", end: "2027-01-06", summary: Müllabfuhr }
+    calendar.leer:
+      events: []
+
+time_zone: Europe/Berlin
