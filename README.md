@@ -1,6 +1,6 @@
 # Events (Termine)
 
-The coming events of up to eight Home Assistant calendars as one list on a tile, grouped by day ("Today",
+The coming events of up to seven Home Assistant calendars as one list on a tile, grouped by day ("Today",
 "Tomorrow", "Tue 22 Dec"), each with its time, title and place, and a stripe in the colour of its calendar.
 
 - A single cell shows the next event; 2x1 two or three, 2x2 five to seven, a tall tile a long list. A wide tile (four
@@ -17,11 +17,10 @@ The coming events of up to eight Home Assistant calendars as one list on a tile,
 2. In Layout, place the **Events** tile from the library's Plugins group, at any size from a single cell to the whole
    page.
 3. In the inspector, open **Calendar 1** and choose a calendar. Give it a colour, and a name if the calendar's own is
-   long (with two calendars or more, the name stands in its colour beside each event). Do the same for up to seven
+   long (with two calendars or more, the name stands in its colour beside each event). Do the same for up to six
    more calendars.
-4. Optional: in the plugin's details on the screen's Plugins tab, under **Settings**, set **Days ahead** (1 to 60,
-   default 14), **Show location** and **Show end time** (both on by default). They hold for every Events tile on that
-   screen, and are also on the screen's own settings page.
+4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14), **Show location** and **Show end
+   time** (both on by default). Each tile has its own, and a change needs no build.
 
 ## Good to know
 

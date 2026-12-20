@@ -14,11 +14,7 @@
     "day_format": "{wd} {d} {mon}",
     "wd_1": "Sun", "wd_2": "Mon", "wd_3": "Tue", "wd_4": "Wed", "wd_5": "Thu", "wd_6": "Fri", "wd_7": "Sat",
     "mon_1": "Jan", "mon_2": "Feb", "mon_3": "Mar", "mon_4": "Apr", "mon_5": "May", "mon_6": "Jun",
-    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec",
-    "setting_days": "Days ahead",
-    "days_unit": " days",
-    "setting_location": "Show location",
-    "setting_end": "Show end time"
+    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec"
   },
   "app": {
     "name": "Events",
@@ -26,7 +22,7 @@
     "tile_name": "Events",
     "tile_example": "Today 14:00 Dentist",
     "slot_1": "Calendar 1", "slot_2": "Calendar 2", "slot_3": "Calendar 3", "slot_4": "Calendar 4",
-    "slot_5": "Calendar 5", "slot_6": "Calendar 6", "slot_7": "Calendar 7", "slot_8": "Calendar 8",
+    "slot_5": "Calendar 5", "slot_6": "Calendar 6", "slot_7": "Calendar 7",
     "calendar": "Calendar",
     "calendar_hint": "Leave it empty to use this place for nothing.",
     "colour": "Colour",
@@ -36,7 +32,7 @@
     "colour_purple": "Purple", "colour_magenta": "Magenta", "colour_orange": "Orange", "colour_teal": "Turquoise",
     "colour_red": "Red", "colour_gray": "Grey",
     "setting_days": "Days ahead",
-    "setting_days_hint": "How far ahead the tiles look, 1 to 60 days.",
+    "setting_days_hint": "How far ahead this tile looks, 1 to 60 days.",
     "setting_location": "Show location",
     "setting_location_hint": "A second, smaller line with where an event is.",
     "setting_end": "Show end time",

@@ -1,5 +1,6 @@
 #include "termine.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -12,7 +13,7 @@ namespace ui = tessera::ui;
 
 // ---- Limits ----
 
-static constexpr int SLOTS = 8;          // places for a calendar on a tile (the manifest's cal_1 .. cal_8)
+static constexpr int SLOTS = 7;          // places for a calendar on a tile (the manifest's cal_1 .. cal_7)
 static constexpr int MAX_ROWS = 20;      // events drawn at most (the manifest's memory counts these)
 static constexpr int MAX_HEADS = 10;     // day headings drawn at most (a day goes on at the top of the next column)
 static constexpr int MAX_COLS = 3;       // columns of a wide tile
@@ -222,9 +223,14 @@ class AgendaTile : public tessera::Tile {
   void create(const tessera::TileContext &c) override {
     width_ = c.width;
     height_ = c.height;
+    // How far it looks ahead and what an event shows: options of the tile (a number may come as 14 or 14.0).
+    const double days = c.options["days"] | 14.0;
+    days_ = std::isnan(days) ? 14 : std::max(1, std::min(60, static_cast<int>(std::lround(days))));
+    show_place_ = c.options["show_place"] | true;
+    show_end_ = c.options["show_end"] | true;
     // The calendars of the tile: a place without one is left out, a calendar named twice counts once.
     static const Hue DEFAULTS[SLOTS] = {Hue::GREEN, Hue::BLUE,    Hue::PINK,   Hue::YELLOW,
-                                        Hue::PURPLE, Hue::MAGENTA, Hue::ORANGE, Hue::TEAL};
+                                        Hue::PURPLE, Hue::MAGENTA, Hue::ORANGE};
     for (int i = 0; i < SLOTS; ++i) {
       char key[16];
       snprintf(key, sizeof(key), "cal_%d", i + 1);
@@ -284,18 +290,6 @@ class AgendaTile : public tessera::Tile {
     if (!epoch) {  // the screen's clock is not set yet
       paint(0);
       return;
-    }
-    // The settings: a new number of days asks again, the switches paint again.
-    const int days = plugin_->days_ahead();
-    if (days != days_) {
-      if (days_ != 0) next_ask_ = 0;
-      days_ = days;
-    }
-    const bool where = plugin_->show_location(), end = plugin_->show_end();
-    if (where != show_place_ || end != show_end_) {
-      show_place_ = where;
-      show_end_ = end;
-      dirty_ = true;
     }
     // A new day: ask again shortly after midnight, and the headings move.
     const int32_t today = local_day(epoch);
@@ -361,7 +355,7 @@ class AgendaTile : public tessera::Tile {
     JsonArray ids = request["data"]["entity_id"].to<JsonArray>();
     for (const auto &slot : slots_)
       if (slot.used) ids.add(slot.entity);
-    request["data"]["duration"]["days"] = days_ ? days_ : plugin_->days_ahead();
+    request["data"]["duration"]["days"] = days_;
     asked_ = tessera::send(plugin_, request.as<JsonObjectConst>());
     asked_at_ = now;
     if (!asked_) failed(now);  // no app, or not connected: keep what we have
@@ -695,8 +689,8 @@ class AgendaTile : public tessera::Tile {
   int failures_ = 0;
   uint32_t asked_ = 0, asked_at_ = 0, next_ask_ = 0;
 
-  // What the paint depends on.
-  int days_ = 0;
+  // The tile's options, and what the paint depends on.
+  int days_ = 14;
   bool show_place_ = true, show_end_ = true, dirty_ = true;
   int32_t today_ = 0;
   uint32_t minute_ = 0;
@@ -717,26 +711,6 @@ void Termine::leave(AgendaTile *tile) { tiles_.erase(std::remove(tiles_.begin(),
 
 void Termine::on_message(JsonObjectConst message) {
   for (AgendaTile *tile : tiles_) tile->answer(message);
-}
-
-bool Termine::settings(tessera::SettingsPage &page) {
-  page.icon = "\U000F00ED";  // calendar
-  page.number(text("setting_days"), 1, 60, 1, text("days_unit"), [this]() { return days_ahead(); },
-              [this](int value) {
-                if (!days_ahead_) return;
-                auto call = days_ahead_->make_call();
-                call.set_value(value);
-                call.perform();
-              });
-  page.toggle(text("setting_location"), [this]() { return show_location(); },
-              [this](bool on) {
-                if (show_location_) on ? show_location_->turn_on() : show_location_->turn_off();
-              });
-  page.toggle(text("setting_end"), [this]() { return show_end(); },
-              [this](bool on) {
-                if (show_end_) on ? show_end_->turn_on() : show_end_->turn_off();
-              });
-  return true;
 }
 
 }  // namespace esphome::termine

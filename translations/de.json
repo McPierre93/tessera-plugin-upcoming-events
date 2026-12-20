@@ -14,11 +14,7 @@
     "day_format": "{wd}, {dd}.{mm}.",
     "wd_1": "So", "wd_2": "Mo", "wd_3": "Di", "wd_4": "Mi", "wd_5": "Do", "wd_6": "Fr", "wd_7": "Sa",
     "mon_1": "Jan", "mon_2": "Feb", "mon_3": "Mär", "mon_4": "Apr", "mon_5": "Mai", "mon_6": "Jun",
-    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez",
-    "setting_days": "Tage voraus",
-    "days_unit": " Tage",
-    "setting_location": "Ort anzeigen",
-    "setting_end": "Endzeit anzeigen"
+    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez"
   },
   "app": {
     "name": "Termine",
@@ -26,7 +22,7 @@
     "tile_name": "Termine",
     "tile_example": "Heute 14:00 Zahnarzt",
     "slot_1": "Kalender 1", "slot_2": "Kalender 2", "slot_3": "Kalender 3", "slot_4": "Kalender 4",
-    "slot_5": "Kalender 5", "slot_6": "Kalender 6", "slot_7": "Kalender 7", "slot_8": "Kalender 8",
+    "slot_5": "Kalender 5", "slot_6": "Kalender 6", "slot_7": "Kalender 7",
     "calendar": "Kalender",
     "calendar_hint": "Leer lassen, wenn dieser Platz nicht gebraucht wird.",
     "colour": "Farbe",
@@ -36,7 +32,7 @@
     "colour_purple": "Lila", "colour_magenta": "Magenta", "colour_orange": "Orange", "colour_teal": "Türkis",
     "colour_red": "Rot", "colour_gray": "Grau",
     "setting_days": "Tage voraus",
-    "setting_days_hint": "Wie weit die Kacheln vorausschauen, 1 bis 60 Tage.",
+    "setting_days_hint": "Wie weit diese Kachel vorausschaut, 1 bis 60 Tage.",
     "setting_location": "Ort anzeigen",
     "setting_location_hint": "Eine zweite, kleinere Zeile mit dem Ort des Termins.",
     "setting_end": "Endzeit anzeigen",

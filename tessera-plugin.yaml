@@ -1,4 +1,4 @@
-# Termine: the coming events of up to eight Home Assistant calendars as one list, grouped by day, each calendar in a
+# Termine: the coming events of up to seven Home Assistant calendars as one list, grouped by day, each calendar in a
 # colour of its own. The tile asks Home Assistant for the events through the app (calendar.get_events, one ask for all
 # of its calendars), merges and sorts them on the screen, and keeps the last good list when an ask fails.
 # Every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
@@ -33,9 +33,13 @@ tiles:
     # and two labels for what it waits for or that the list is not up to date.
     memory: 12500
     example: tile_example
-    # Eight places for a calendar: the calendar itself (chosen per tile, no build), its colour and an optional name.
-    # A place without a calendar is left out.
+    # How far the tile looks ahead and what an event shows, per tile and without a build: first in the inspector.
+    # Then seven places for a calendar: the calendar itself, its colour and an optional name; a place without a calendar
+    # is left out. 3 + 7 x 3 = 24, the most a tile may have.
     options:
+      - { id: days, kind: number, label: setting_days, hint: setting_days_hint, min: 1, max: 60, step: 1, default: 14 }
+      - { id: show_place, kind: toggle, label: setting_location, hint: setting_location_hint, default: true }
+      - { id: show_end, kind: toggle, label: setting_end, hint: setting_end_hint, default: true }
       - { id: cal_1, kind: entity, domains: [calendar], group: slot_1, label: calendar, hint: calendar_hint }
       - &colour { id: colour_1, kind: choice, group: slot_1, label: colour, default: green, choices: [
           { value: green, label: colour_green }, { value: blue, label: colour_blue },
@@ -62,13 +66,3 @@ tiles:
       - { id: cal_7, kind: entity, domains: [calendar], group: slot_7, label: calendar, hint: calendar_hint }
       - { <<: *colour, id: colour_7, group: slot_7, default: orange }
       - { id: name_7, kind: text, group: slot_7, label: name, hint: name_hint }
-      - { id: cal_8, kind: entity, domains: [calendar], group: slot_8, label: calendar, hint: calendar_hint }
-      - { <<: *colour, id: colour_8, group: slot_8, default: teal }
-      - { id: name_8, kind: text, group: slot_8, label: name, hint: name_hint }
-
-# The three settings of plugin.yaml, for every tile of the plugin on a screen (a tile has no room left for options of
-# its own: eight calendars take all 24). Their names in plugin.yaml written as ids.
-settings:
-  - { key: termine_days_ahead, label: setting_days, hint: setting_days_hint }
-  - { key: termine_show_location, label: setting_location, hint: setting_location_hint }
-  - { key: termine_show_end_time, label: setting_end, hint: setting_end_hint }

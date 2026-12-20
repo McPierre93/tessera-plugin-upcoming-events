@@ -1,36 +1,4 @@
-# What a screen gets when it takes this plugin: three settings, kept on the screen and shown in Home Assistant, in the
-# plugin's details in Tessera and on the screen's own settings page, and the component that reads them.
-
-number:
-  - platform: template
-    id: termine_days
-    name: "Termine days ahead"          # key termine_days_ahead
-    icon: mdi:calendar-range
-    optimistic: true
-    min_value: 1
-    max_value: 60
-    step: 1
-    initial_value: 14
-    restore_value: true
-    entity_category: config
-
-switch:
-  - platform: template
-    id: termine_location
-    name: "Termine show location"       # key termine_show_location
-    icon: mdi:map-marker-outline
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-    entity_category: config
-  - platform: template
-    id: termine_end
-    name: "Termine show end time"       # key termine_show_end_time
-    icon: mdi:clock-end
-    optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
-    entity_category: config
+# What a screen gets when it takes this plugin: the component that registers the tile. Its settings (days ahead, the
+# place, the end time) are options of each tile, chosen in the editor's inspector beside the calendars.
 
 termine:
-  days_ahead: termine_days
-  show_location: termine_location
-  show_end: termine_end

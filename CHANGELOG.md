@@ -6,6 +6,9 @@
 - Each event says whose it is: the calendar's name in its colour at the right of the line, in place of the legend at
   the foot.
 - An event's title is larger and bold; its place stays on the line under it.
+- **Days ahead**, **Show location** and **Show end time** are options of each tile now, in the inspector beside the
+  calendars, in place of settings for the whole screen. A tile has room for seven calendars (was eight). A tile set up
+  before starts with 14 days and both shown.
 
 ## 0.1.0 - 2026-12-20
 - First version: the coming events of up to eight calendars as one list by day, each calendar in a colour you choose.
