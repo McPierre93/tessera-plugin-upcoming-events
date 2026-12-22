@@ -564,110 +564,144 @@ class AgendaTile : public tessera::Tile {
     // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line.
     const bool names = calendars_ > 1;
 
-    // A wide tile (a large one on a 10-inch screen, the whole page) puts the list in columns, read from left to right,
-    // each wide enough for a time and a title beside it.
+    // A wide tile (a large one on a 10-inch screen, the whole page) may put the list in columns, read from left to
+    // right, each wide enough for a time and a title beside it: as many as it needs, so a short list keeps the whole
+    // width. `run` lays the list out in `cols` columns; `dry` only counts what fits, without touching a part.
     const int gutter = ui::px(ui::large() ? 20 : 12);
     const int min_col = ui::text_width("00:00\u201300:00", Font::BODY_LARGE) * 16 / 5;
-    const int cols = std::max(1, std::min(MAX_COLS, (width_ + gutter) / std::max(1, min_col + gutter)));
-    const int col_w = (width_ - gutter * (cols - 1)) / cols;
+    const int max_cols = std::max(1, std::min(MAX_COLS, (width_ + gutter) / std::max(1, min_col + gutter)));
     const int list_h = height_;
-    note_w = std::min(note_w, col_w / 2);
-
-    // Side by side (time, then title) where the time column takes at most two fifths of the column, else one under the
-    // other (the time above the title), as on a single cell.
     const int stripe_w = std::max(3, ui::px(4));
     const int inset = stripe_w + ui::px(ui::large() ? 10 : 6);
-    Font time_font = Font::BODY_LARGE;
-    int time_w = 0;
-    for (int i = 0; i < n; ++i) time_w = std::max(time_w, ui::text_width(words[i].time, time_font));
-    if (time_w > (col_w - inset) * 2 / 5) {
-      time_font = Font::BODY;
-      time_w = 0;
-      for (int i = 0; i < n; ++i) time_w = std::max(time_w, ui::text_width(words[i].time, time_font));
-    }
-    const bool side = time_w + ui::px(10) <= (col_w - inset) * 2 / 5;
-    const int column = side ? time_w + ui::px(ui::large() ? 14 : 8) : 0;
-    const int time_h = ui::line_height(time_font);
 
-    int y = 0, col = 0;
-    int32_t day = INT32_MIN;
-    int i = 0;
-    for (; i < n && used_rows < MAX_ROWS; ++i) {
-      const Event &e = events_[order[i]];
-      const Words &w = words[i];
-      const int x0 = col * (col_w + gutter);
+    // How many events `run` placed, and whether one of them had to leave its place out.
+    struct Flow { int placed = 0; bool squeezed = false; int col_w = 0; };
+    auto run = [&](int cols, bool dry) -> Flow {
+      Flow f;
+      const int col_w = (width_ - gutter * (cols - 1)) / cols;
+      f.col_w = col_w;
+      // Side by side (time, then title) where the time column takes at most two fifths of the column, else one under
+      // the other (the time above the title), as on a single cell.
+      Font time_font = Font::BODY_LARGE;
+      int time_w = 0;
+      for (int i = 0; i < n; ++i) time_w = std::max(time_w, ui::text_width(words[i].time, time_font));
+      if (time_w > (col_w - inset) * 2 / 5) {
+        time_font = Font::BODY;
+        time_w = 0;
+        for (int i = 0; i < n; ++i) time_w = std::max(time_w, ui::text_width(words[i].time, time_font));
+      }
+      const bool side = time_w + ui::px(10) <= (col_w - inset) * 2 / 5;
+      const int column = side ? time_w + ui::px(ui::large() ? 14 : 8) : 0;
+      const int time_h = ui::line_height(time_font);
       const int line_h = side ? std::max(time_h, title_h) : time_h + title_h;
-      const bool new_day = w.day != day;
-      const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
-      int row_h = line_h + (w.meta.empty() ? 0 : meta_h);
-      // A day heading needs room for its first event under it. What does not fit goes on in the next column, under its
-      // day's heading again; in the last column an event whose second line does not fit goes without.
-      if (y + head_space + row_h > list_h) {
-        if (y && col + 1 < cols) {
-          ++col;
-          y = 0;
-          day = INT32_MIN;
-          --i;
-          continue;
+      const int note_room = std::min(note_w, col_w / 2);
+
+      int rows = 0, heads = 0, y = 0, col = 0;
+      int32_t day = INT32_MIN;
+      for (int i = 0; i < n && rows < MAX_ROWS; ++i) {
+        const Event &e = events_[order[i]];
+        const Words &w = words[i];
+        const int x0 = col * (col_w + gutter);
+        const bool new_day = w.day != day;
+        const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
+        int row_h = line_h + (w.meta.empty() ? 0 : meta_h);
+        // A day heading needs room for its first event under it. What does not fit goes on in the next column, under
+        // its day's heading again; in the last column an event whose second line does not fit goes without.
+        if (y + head_space + row_h > list_h) {
+          if (y && col + 1 < cols) {
+            ++col;
+            y = 0;
+            day = INT32_MIN;
+            --i;
+            continue;
+          }
+          if (!w.meta.empty() && y + head_space + line_h <= list_h) {
+            row_h = line_h;
+            f.squeezed = true;
+          } else {
+            break;
+          }
         }
-        if (!w.meta.empty() && y + head_space + line_h <= list_h) row_h = line_h;
-        else break;
+        if (new_day) {
+          if (heads >= MAX_HEADS) break;
+          y += y ? gap * 2 : 0;
+          if (!dry) {
+            lv_obj_t *head = heads_[heads];
+            ui::set_text(head, capitals(day_name(w.day)));
+            // The first heading leaves room on its right for the note that the list is not up to date.
+            const int right = heads == 0 && !note.empty() ? note_room + ui::px(6) : 0;
+            place(head, x0, y, col_w - right, head_h);
+            shown(head, true);
+          }
+          ++heads;
+          y += head_h + gap / 2;
+          day = w.day;
+        }
+        if (!dry) {
+          Row &row = rows_[rows];
+          const lv_color_t colour = hue_color(slots_[e.slot].hue);
+          fill(row.stripe, colour);
+          place(row.stripe, x0, y + ui::px(2), stripe_w, row_h - ui::px(4));
+          shown(row.stripe, true);
+          // What runs now stands on a soft ground, its time in the accent.
+          if (w.running) place(row.glow, x0, y, col_w, row_h);
+          shown(row.glow, w.running);
+          ui::set_font(row.time, time_font);
+          ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
+          ui::set_text(row.time, w.time);
+          ui::set_text(row.title, e.title);
+          // The calendar's name stands at the right end of the line, the title takes the rest: beside the title, or
+          // on a narrow tile beside the time above it. The name takes at most a third of the line.
+          const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
+          int who_w = 0;
+          if (names) {
+            const std::string who = slot_name(e.slot);
+            who_w = std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3);
+            ui::set_text(row.who, who);
+            lv_obj_set_style_text_color(row.who, colour, 0);
+          }
+          const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
+          if (side) {
+            place(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
+            place(row.title, x0 + inset + column, y + (line_h - title_h) / 2, line_w - who_gap, title_h);
+            if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
+          } else {
+            place(row.time, x0 + inset, y, line_w - who_gap, time_h);
+            place(row.title, x0 + inset, y + time_h, line_w, title_h);
+            if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
+          }
+          shown(row.time, true);
+          shown(row.title, true);
+          shown(row.who, who_w > 0);
+          const bool meta = row_h > line_h;
+          if (meta) {
+            ui::set_text(row.meta, w.meta);
+            place(row.meta, x0 + inset + column, y + line_h, col_w - inset - column - ui::px(4), meta_h);
+          }
+          shown(row.meta, meta);
+        }
+        ++rows;
+        y += row_h + gap;
       }
-      if (new_day) {
-        if (used_heads >= MAX_HEADS) break;
-        y += y ? gap * 2 : 0;
-        lv_obj_t *head = heads_[used_heads++];
-        ui::set_text(head, capitals(day_name(w.day)));
-        // The first heading leaves room on its right for the note that the list is not up to date.
-        const int right = used_heads == 1 && !note.empty() ? note_w + ui::px(6) : 0;
-        place(head, x0, y, col_w - right, head_h);
-        shown(head, true);
-        y += head_h + gap / 2;
-        day = w.day;
+      f.placed = rows;
+      if (!dry) {
+        used_rows = rows;
+        used_heads = heads;
       }
-      Row &row = rows_[used_rows++];
-      const lv_color_t colour = hue_color(slots_[e.slot].hue);
-      fill(row.stripe, colour);
-      place(row.stripe, x0, y + ui::px(2), stripe_w, row_h - ui::px(4));
-      shown(row.stripe, true);
-      // What runs now stands on a soft ground, its time in the accent.
-      if (w.running) place(row.glow, x0, y, col_w, row_h);
-      shown(row.glow, w.running);
-      ui::set_font(row.time, time_font);
-      ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
-      ui::set_text(row.time, w.time);
-      ui::set_text(row.title, e.title);
-      // The calendar's name takes at most a third of the line it stands on: beside the title, or on a narrow tile
-      // beside the time above it.
-      const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
-      int who_w = 0;
-      if (names) {
-        const std::string who = slot_name(e.slot);
-        who_w = std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3);
-        ui::set_text(row.who, who);
-        lv_obj_set_style_text_color(row.who, colour, 0);
+      return f;
+    };
+
+    // The fewest columns that hold every event with its place; else as many as the tile takes.
+    int cols = max_cols;
+    for (int c = 1; c < max_cols; ++c) {
+      const Flow f = run(c, true);
+      if (f.placed >= n && !f.squeezed) {
+        cols = c;
+        break;
       }
-      const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
-      if (side) {
-        place(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
-        place(row.title, x0 + inset + column, y + (line_h - title_h) / 2, line_w - who_gap, title_h);
-        if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
-      } else {
-        place(row.time, x0 + inset, y, line_w - who_gap, time_h);
-        place(row.title, x0 + inset, y + time_h, line_w, title_h);
-        if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
-      }
-      shown(row.time, true);
-      shown(row.title, true);
-      shown(row.who, who_w > 0);
-      const bool meta = row_h > line_h;
-      if (meta) {
-        ui::set_text(row.meta, w.meta);
-        place(row.meta, x0 + inset + column, y + line_h, col_w - inset - column - ui::px(4), meta_h);
-      }
-      shown(row.meta, meta);
-      y += row_h + gap;
     }
+    const int col_w = run(cols, false).col_w;
+    note_w = std::min(note_w, col_w / 2);
 
     // The note, on the first heading's line.
     if (!note.empty()) {

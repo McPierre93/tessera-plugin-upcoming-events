@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 - 2026-12-22
+- A wide tile uses columns only when the events do not fit in one: a short list takes the whole width, so titles
+  and places are no longer cut with room to spare.
+
 ## 0.2.1 - 2026-12-20
 - The plugin and its tile are called **Upcoming Events** in every language, and its id is `upcoming_events` (was
   `termine`). Tessera takes it as another plugin: remove the old one from the screen, add this one and set its tile up
