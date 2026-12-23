@@ -19,6 +19,8 @@ static constexpr int MAX_HEADS = 10;     // day headings drawn at most (a day go
 static constexpr int MAX_COLS = 3;       // columns of a wide tile
 static constexpr int MAX_KEPT = 64;      // events kept of one answer
 static constexpr uint32_t PIN = 0xF034E; // mdi:map-marker, of Tessera's icon set: the sign before an event's place
+static constexpr uint32_t CLOCK = 0xF0150;  // mdi:clock-outline: when, in an event's details
+static constexpr uint32_t ABOUT = 0xF02FD;  // mdi:information-outline: its description, in its details
 static constexpr uint32_t REFRESH_S = 15 * 60;   // a new ask every 15 minutes
 static constexpr uint32_t ANSWER_WAIT_S = 45;    // an ask without an answer by then has failed
 // The app bounds an unmapped answer to about 3.2 KB by cutting every list to the same length from its end. An answer
@@ -192,6 +194,129 @@ static void place(lv_obj_t *part, int x, int y, int w, int h) {
 
 static void fill(lv_obj_t *block, lv_color_t colour) { lv_obj_set_style_bg_color(block, colour, 0); }
 
+// How many lines `text` takes in `font` at `width`, broken between words as a label of several lines breaks it; at
+// most `most`.
+static int lines_of(const std::string &text, Font font, int width, int most) {
+  if (text.empty()) return 0;
+  const int space = ui::text_width(" ", font);
+  int lines = 1, used = 0;
+  size_t at = 0;
+  while (at < text.size()) {
+    size_t end = text.find(' ', at);
+    if (end == std::string::npos) end = text.size();
+    const int w = ui::text_width(text.substr(at, end - at), font);
+    if (used && used + space + w > width) {
+      ++lines;
+      used = 0;
+    }
+    if (!used && w > width) {  // a word wider than the line goes on over the next lines
+      lines += (w - 1) / std::max(1, width);
+      used = w % std::max(1, width);
+    } else {
+      used += (used ? space : 0) + w;
+    }
+    at = end + 1;
+  }
+  return std::min(lines, most);
+}
+
+// ---- The details of an event: a popup ----
+
+// What the popup of an event shows; written by the tile that was tapped. The description comes a moment later, in an
+// answer of its own (`asked` is that question's number).
+struct Detail {
+  char calendar[64] = {};
+  Hue hue = Hue::GREEN;
+  char title[52] = {};
+  char when[96] = {};
+  char place[52] = {};
+  char notes[52] = {};
+  uint32_t asked = 0;
+};
+static Detail detail;
+
+class DetailPopup;
+static DetailPopup *detail_popup = nullptr;  // the popup on the glass, to show the description when it comes
+
+class DetailPopup : public tessera::Popup {
+ public:
+  ~DetailPopup() override {
+    if (detail_popup == this) detail_popup = nullptr;
+  }
+
+  void open(const tessera::PopupContext &c) override {
+    width_ = c.width;
+    key_ = c.key;
+    corner_ = c.corner;
+    // The first row, as high as the close key beside it: a dot and the calendar's name, in its colour.
+    dot_ = ui::block(c.parent, theme::SLATE);
+    lv_obj_set_style_radius(dot_, LV_RADIUS_CIRCLE, 0);
+    who_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    title_ = ui::text(c.parent, Font::HEADLINE, theme::INK);
+    static const uint32_t ICONS[ROWS] = {CLOCK, PIN, ABOUT};
+    for (int i = 0; i < ROWS; ++i) {
+      icons_[i] = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+      ui::set_text(icons_[i], ui::icon(ICONS[i]));
+      texts_[i] = ui::text(c.parent, Font::BODY_LARGE, theme::INK_SOFT);
+    }
+    detail_popup = this;
+    lay_out();
+  }
+
+  void on_theme() override { lay_out(); }
+
+  void on_dismiss() override {
+    if (detail_popup == this) detail_popup = nullptr;
+  }
+
+  // Every part from `detail`, from the top: the card is as high as what it holds.
+  void lay_out() {
+    if (!title_) return;
+    const bool large = ui::large();
+    const int g = ui::px(large ? 12 : 8);
+    const int dot = ui::px(large ? 14 : 10);
+    const lv_color_t colour = hue_color(detail.hue);
+    fill(dot_, colour);
+    place(dot_, 0, (key_ - dot) / 2, dot, dot);
+    const int lw = ui::line_height(Font::BODY_LARGE);
+    ui::set_text(who_, detail.calendar);
+    lv_obj_set_style_text_color(who_, colour, 0);
+    place(who_, dot + g, (key_ - lw) / 2, width_ - dot - g - corner_, lw);
+
+    int y = key_ + g / 2;
+    const int lh = ui::line_height(Font::HEADLINE);
+    const int title_lines = std::max(1, lines_of(detail.title, Font::HEADLINE, width_, 3));
+    ui::set_text(title_, detail.title);
+    ui::set_color(title_, theme::INK);
+    place(title_, 0, y, width_, title_lines * lh);
+    y += title_lines * lh + g;
+
+    const int ih = ui::line_height(Font::ICON_SMALL);
+    const int iw = ui::text_width(ui::icon(PIN), Font::ICON_SMALL);
+    const int tx = iw + g;
+    const char *values[ROWS] = {detail.when, detail.place, detail.notes};
+    for (int i = 0; i < ROWS; ++i) {
+      const int lines = lines_of(values[i], Font::BODY_LARGE, width_ - tx, 3);
+      shown(icons_[i], lines > 0);
+      shown(texts_[i], lines > 0);
+      if (!lines) continue;
+      ui::set_color(icons_[i], theme::MUTED);
+      ui::set_color(texts_[i], theme::INK_SOFT);
+      ui::set_text(texts_[i], values[i]);
+      // The icon beside the first line of its words.
+      const int row_h = std::max(ih, lines * lw);
+      place(icons_[i], 0, y + std::max(0, (lw - ih) / 2), iw, ih);
+      place(texts_[i], tx, y + std::max(0, (ih - lw) / 2), width_ - tx, lines * lw);
+      y += row_h + g / 2;
+    }
+  }
+
+ private:
+  static constexpr int ROWS = 3;  // when, where, what about
+  int width_ = 0, key_ = 0, corner_ = 0;
+  lv_obj_t *dot_{}, *who_{}, *title_{}, *icons_[ROWS]{}, *texts_[ROWS]{};
+};
+
 // ---- The tile ----
 
 struct Slot {
@@ -210,6 +335,12 @@ struct Event {
   uint8_t slot = 0;
   char title[52] = {};
   char place[52] = {};
+};
+
+// Where an event stands on the tile, so a tap finds it.
+struct Hit {
+  int x = 0, y = 0, w = 0, h = 0;
+  int event = -1;  // its index in the list
 };
 
 struct Row {
@@ -329,14 +460,29 @@ class AgendaTile : public tessera::Tile {
     paint(tessera::epoch());  // the stripes, the times and the calendars' names take their colours there
   }
 
-  // A tap asks again at once.
+  // A tap on an event shows its details; a tap beside the events asks again at once.
   void on_tap() override {
+    const tessera::Point at = tessera::tap_point();
+    for (int i = 0; i < hits_count_ && at.x >= 0; ++i) {
+      const Hit &h = hits_[i];
+      if (at.x >= h.x && at.x < h.x + h.w && at.y >= h.y && at.y < h.y + h.h && h.event >= 0 &&
+          h.event < static_cast<int>(events_.size())) {
+        show_details(events_[h.event]);
+        return;
+      }
+    }
     if (calendars_ && !asked_) next_ask_ = 0;
   }
 
   // The app's answer to a question of the plugin: ours when it carries our number.
   void answer(JsonObjectConst message) {
-    if (!asked_ || (message["re"] | 0u) != asked_) return;
+    const uint32_t re = message["re"] | 0u;
+    if (notes_asked_ && re == notes_asked_) {
+      notes_asked_ = 0;
+      take_notes(message);
+      return;
+    }
+    if (!asked_ || re != asked_) return;
     asked_ = 0;
     const uint32_t now = tessera::epoch();
     JsonObjectConst result = message["result"];
@@ -353,6 +499,102 @@ class AgendaTile : public tessera::Tile {
   }
 
  private:
+  // ---- The details of an event ----
+
+  // The popup of an event, at once with what the tile has; its description is asked for, and shows when it comes.
+  void show_details(const Event &e) {
+    detail = Detail();
+    snprintf(detail.calendar, sizeof(detail.calendar), "%s", slot_name(e.slot).c_str());
+    detail.hue = slots_[e.slot].hue;
+    snprintf(detail.title, sizeof(detail.title), "%s", e.title);
+    snprintf(detail.when, sizeof(detail.when), "%s", when_of(e).c_str());
+    snprintf(detail.place, sizeof(detail.place), "%s", e.place);
+    tessera::show_popup(plugin_, []() -> tessera::Popup * { return new DetailPopup(); });
+    ask_notes(e);
+  }
+
+  // When an event is, in words: "Heute · 16:00–17:00", "Mo, 04.01. – Fr, 08.01. · ganztägig",
+  // "Mo, 04.01. 22:00 – Di, 05.01. 06:00".
+  std::string when_of(const Event &e) const {
+    const std::string range = std::string(" ") + dash_ + " ";
+    if (e.all_day) {
+      std::string out = day_name(e.first_day);
+      if (e.last_day > e.first_day) out += range + day_name(e.last_day);
+      return out + dot_ + word("all_day");
+    }
+    if (e.last_day > e.first_day)
+      return day_name(e.first_day) + " " + tessera::clock_text(e.start) + range + day_name(e.last_day) + " " +
+             tessera::clock_text(e.end);
+    std::string out = day_name(e.first_day) + dot_ + tessera::clock_text(e.start);
+    if (e.end > e.start) out += dash_ + tessera::clock_text(e.end);
+    return out;
+  }
+
+  // A moment on the screen's clock as Home Assistant reads it without a zone (its own, which the screen shares).
+  static std::string local_iso(int32_t day, int hour, int minute) {
+    int y = 0;
+    unsigned m = 0, d = 0;
+    civil_date(day, y, m, d);
+    char out[24];
+    snprintf(out, sizeof(out), "%04d-%02u-%02uT%02d:%02d:00", y, m, d, hour, minute);
+    return out;
+  }
+
+  // Ask for the events of its calendar in the minute it starts: the answer holds its description.
+  void ask_notes(const Event &e) {
+    std::string from, to;
+    if (e.all_day) {
+      from = local_iso(e.first_day, 0, 0);
+      to = local_iso(e.first_day, 0, 1);
+    } else {
+      const tessera::LocalTime t = tessera::local_time(e.start);
+      const int32_t day = civil_days(t.year, static_cast<unsigned>(t.month), static_cast<unsigned>(t.day));
+      from = local_iso(day, t.hour, t.minute);
+      to = t.hour == 23 && t.minute == 59 ? local_iso(day + 1, 0, 0) : local_iso(day, t.hour + (t.minute + 1) / 60,
+                                                                                    (t.minute + 1) % 60);
+    }
+    JsonDocument request;
+    request["ask"] = "call_service:calendar.get_events";
+    request["data"]["entity_id"] = slots_[e.slot].entity;
+    request["data"]["start_date_time"] = from;
+    request["data"]["end_date_time"] = to;
+    notes_asked_ = tessera::send(plugin_, request.as<JsonObjectConst>());
+    notes_slot_ = e.slot;
+    notes_key_ = e.key;
+    snprintf(notes_title_, sizeof(notes_title_), "%s", e.title);
+    detail.asked = notes_asked_;
+  }
+
+  // The answer about one event: its description, on one line of words (no breaks, no HTML tags).
+  void take_notes(JsonObjectConst message) {
+    if (!(message["ok"] | false) || detail.asked == 0) return;
+    const int32_t offset = local_offset(tessera::epoch());
+    JsonArrayConst list = calendar_of(message["result"], slots_[notes_slot_].entity)["events"];
+    for (JsonObjectConst raw : list) {
+      if (strcmp(raw["summary"] | "", notes_title_) != 0) continue;
+      const Moment start = parse_moment(raw["start"] | "", offset);
+      const int64_t key = !start.ok ? INT64_MIN
+                          : start.all_day ? static_cast<int64_t>(start.day) * 86400
+                                          : static_cast<int64_t>(start.utc) + offset;
+      if (key != notes_key_) continue;
+      std::string notes;
+      bool tag = false;
+      for (const char *c = raw["description"] | ""; *c; ++c) {
+        if (*c == '<') tag = true, notes += ' ';  // a tag (<br>, <p>) parts words
+        else if (*c == '>' && tag) tag = false;
+        else if (!tag) notes += (*c == '\n' || *c == '\r' || *c == '\t') ? ' ' : *c;
+      }
+      // Spaces once, none at the ends.
+      std::string tidy;
+      for (char ch : notes)
+        if (ch != ' ' || (!tidy.empty() && tidy.back() != ' ')) tidy += ch;
+      while (!tidy.empty() && tidy.back() == ' ') tidy.pop_back();
+      snprintf(detail.notes, sizeof(detail.notes), "%s", tidy.c_str());
+      if (detail_popup) detail_popup->lay_out();
+      return;
+    }
+  }
+
   // Ask Home Assistant for the events of every calendar of the tile in one call, from now for the days set.
   void ask(uint32_t now) {
     JsonDocument request;
@@ -524,6 +766,7 @@ class AgendaTile : public tessera::Tile {
     const int note_w = note.empty() ? 0 : std::min(width_ / 2, ui::text_width(note, Font::BODY) + ui::px(2));
 
     int used_rows = 0, used_heads = 0;
+    hits_count_ = 0;
     if (!message.empty()) {
       // A word in the middle, and under it that the list is not up to date.
       const int h = ui::line_height(Font::BODY_LARGE);
@@ -651,6 +894,7 @@ class AgendaTile : public tessera::Tile {
           day = w.day;
         }
         if (!dry) {
+          hits_[rows] = Hit{x0, y, col_w, row_h, order[i]};
           Row &row = rows_[rows];
           const lv_color_t colour = hue_color(slots_[e.slot].hue);
           fill(row.stripe, colour);
@@ -707,6 +951,7 @@ class AgendaTile : public tessera::Tile {
       if (!dry) {
         used_rows = rows;
         used_heads = heads;
+        hits_count_ = rows;
       }
       return f;
     };
@@ -751,7 +996,15 @@ class AgendaTile : public tessera::Tile {
   const char *dash_ = "-", *dot_ = ", ";  // short signs, chosen again at every paint
 
   Row rows_[MAX_ROWS];
+  Hit hits_[MAX_ROWS];
+  int hits_count_ = 0;
   lv_obj_t *heads_[MAX_HEADS]{};
+
+  // The question about the description of a tapped event, and which event it was.
+  uint32_t notes_asked_ = 0;
+  uint8_t notes_slot_ = 0;
+  int64_t notes_key_ = 0;
+  char notes_title_[52] = {};
   lv_obj_t *middle_{}, *note_{};
 };
 

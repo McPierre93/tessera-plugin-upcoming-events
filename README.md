@@ -25,8 +25,11 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 ## Good to know
 
 - The tile asks Home Assistant for the events (`calendar.get_events`, one call for all of its calendars) when it
-  appears, every 15 minutes, just after midnight, and when you tap it. Failed asks are tried again after 1, 2 and then
-  every 5 minutes.
+  appears, every 15 minutes, just after midnight, and when you tap beside the events. Failed asks are tried again after
+  1, 2 and then every 5 minutes.
+- Tap an event for its details: a popup with its calendar, its whole title, when it is, its place and its description.
+  The description is asked for at that moment, for that event alone, and shows a moment later (its first 48 bytes, as
+  Home Assistant's answers reach the screen).
 - Times are shown in the screen's time zone and in its clock format (24 hours or AM/PM, as the screen is set).
 - Home Assistant's answer reaches the screen bounded to about 3 KB: titles and places are cut at 48 bytes, and with many
   events the latest ones of each calendar are dropped. The tile then shows nothing after the last event it is sure of,
