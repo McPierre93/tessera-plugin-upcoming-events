@@ -18,6 +18,7 @@ static constexpr int MAX_ROWS = 20;      // events drawn at most (the manifest's
 static constexpr int MAX_HEADS = 10;     // day headings drawn at most (a day goes on at the top of the next column)
 static constexpr int MAX_COLS = 3;       // columns of a wide tile
 static constexpr int MAX_KEPT = 64;      // events kept of one answer
+static constexpr uint32_t PIN = 0xF034E; // mdi:map-marker, of Tessera's icon set: the sign before an event's place
 static constexpr uint32_t REFRESH_S = 15 * 60;   // a new ask every 15 minutes
 static constexpr uint32_t ANSWER_WAIT_S = 45;    // an ask without an answer by then has failed
 // The app bounds an unmapped answer to about 3.2 KB by cutting every list to the same length from its end. An answer
@@ -212,7 +213,8 @@ struct Event {
 };
 
 struct Row {
-  lv_obj_t *glow{}, *stripe{}, *time{}, *title{}, *who{}, *meta{};  // who: the calendar's name, in its colour
+  // who: the calendar's name, in its colour; pin: the sign before the place on the second line
+  lv_obj_t *glow{}, *stripe{}, *time{}, *title{}, *who{}, *pin{}, *meta{};
 };
 
 class AgendaTile : public tessera::Tile {
@@ -255,8 +257,10 @@ class AgendaTile : public tessera::Tile {
       row.title = ui::label(c.parent, Font::TITLE, theme::INK);
       row.who = ui::label(c.parent, Font::BODY, theme::MUTED);
       lv_obj_set_style_text_align(row.who, LV_TEXT_ALIGN_RIGHT, 0);
+      row.pin = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+      ui::set_text(row.pin, ui::icon(PIN));
       row.meta = ui::label(c.parent, Font::BODY, theme::MUTED);
-      for (lv_obj_t *part : {row.glow, row.stripe, row.time, row.title, row.who, row.meta}) shown(part, false);
+      for (lv_obj_t *part : {row.glow, row.stripe, row.time, row.title, row.who, row.pin, row.meta}) shown(part, false);
     }
     for (auto &head : heads_) {
       head = ui::label(c.parent, Font::BODY, theme::MUTED);
@@ -315,6 +319,7 @@ class AgendaTile : public tessera::Tile {
   void on_theme() override {
     for (auto &row : rows_) {
       ui::set_color(row.title, theme::INK);
+      ui::set_color(row.pin, theme::MUTED);
       ui::set_color(row.meta, theme::MUTED);
       fill(row.glow, ui::color(theme::ACCENT_TINT));
     }
@@ -469,8 +474,10 @@ class AgendaTile : public tessera::Tile {
     return out;
   }
 
-  // What stands in the time column and on the second line of an event shown under `day`.
-  void words_of(const Event &e, int32_t day, uint32_t now, std::string &time, std::string &meta, bool &running) const {
+  // What stands in the time column and on the second line of an event shown under `day`; `pinned` when that line starts
+  // with the event's place, which then takes a pin before it.
+  void words_of(const Event &e, int32_t day, uint32_t now, std::string &time, std::string &meta, bool &running,
+                bool &pinned) const {
     running = e.all_day ? (e.first_day <= today_ && today_ <= e.last_day) : (e.start <= now && now < e.end);
     const bool ends_that_day = e.last_day == day;
     if (e.all_day) {
@@ -480,10 +487,11 @@ class AgendaTile : public tessera::Tile {
       if (show_end_ && ends_that_day && e.end > e.start) time += dash_ + tessera::clock_text(e.end);
     }
     meta.clear();
-    if (e.last_day > day) meta = tessera::fill(word("until"), "date", short_date(e.last_day));
-    if (show_place_ && e.place[0]) {
+    pinned = show_place_ && e.place[0];
+    if (pinned) meta = e.place;
+    if (e.last_day > day) {
       if (!meta.empty()) meta += dot_;
-      meta += e.place;
+      meta += tessera::fill(word("until"), "date", short_date(e.last_day));
     }
   }
 
@@ -534,7 +542,8 @@ class AgendaTile : public tessera::Tile {
       lay_out(shown_events, count, now, gap, note, note_w, used_rows, used_heads);
     }
     for (int i = used_rows; i < MAX_ROWS; ++i)
-      for (lv_obj_t *part : {rows_[i].glow, rows_[i].stripe, rows_[i].time, rows_[i].title, rows_[i].who, rows_[i].meta})
+      for (lv_obj_t *part :
+           {rows_[i].glow, rows_[i].stripe, rows_[i].time, rows_[i].title, rows_[i].who, rows_[i].pin, rows_[i].meta})
         shown(part, false);
     for (int i = used_heads; i < MAX_HEADS; ++i) shown(heads_[i], false);
   }
@@ -549,18 +558,22 @@ class AgendaTile : public tessera::Tile {
   void lay_out(const int *order, int count, uint32_t now, int gap, const std::string &note, int note_w, int &used_rows,
                int &used_heads) {
     // The words of each event that may show, for the width of the time column.
-    struct Words { std::string time, meta; bool running; int32_t day; };
+    struct Words { std::string time, meta; bool running, pinned; int32_t day; };
     Words words[MAX_ROWS];
     const int n = std::min(count, MAX_ROWS);
     for (int i = 0; i < n; ++i) {
       const Event &e = events_[order[i]];
       words[i].day = std::max(e.first_day, today_);
-      words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running);
+      words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running, words[i].pinned);
     }
 
     const int head_h = ui::line_height(Font::BODY);
     const int title_h = ui::line_height(Font::TITLE);
     const int meta_h = ui::line_height(Font::BODY);
+    // The pin is a sign of the top bar's icons, a little taller than the words: a second line with it takes its height.
+    const int pin_h = ui::line_height(Font::ICON_SMALL);
+    const int pin_w = ui::text_width(ui::icon(PIN), Font::ICON_SMALL);
+    const int pinned_h = std::max(meta_h, pin_h);
     // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line.
     const bool names = calendars_ > 1;
 
@@ -604,7 +617,7 @@ class AgendaTile : public tessera::Tile {
         const int x0 = col * (col_w + gutter);
         const bool new_day = w.day != day;
         const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
-        int row_h = line_h + (w.meta.empty() ? 0 : meta_h);
+        int row_h = line_h + (w.meta.empty() ? 0 : w.pinned ? pinned_h : meta_h);
         // A day heading needs room for its first event under it. What does not fit goes on in the next column, under
         // its day's heading again; in the last column an event whose second line does not fit goes without.
         if (y + head_space + row_h > list_h) {
@@ -674,10 +687,17 @@ class AgendaTile : public tessera::Tile {
           shown(row.title, true);
           shown(row.who, who_w > 0);
           const bool meta = row_h > line_h;
+          const bool pin = meta && w.pinned;
           if (meta) {
+            const int mx = x0 + inset + column;
+            const int mh = row_h - line_h;
+            const int indent = pin ? pin_w + ui::px(ui::large() ? 6 : 4) : 0;
+            if (pin) place(row.pin, mx, y + line_h + (mh - pin_h) / 2, pin_w, pin_h);
             ui::set_text(row.meta, w.meta);
-            place(row.meta, x0 + inset + column, y + line_h, col_w - inset - column - ui::px(4), meta_h);
+            place(row.meta, mx + indent, y + line_h + (mh - meta_h) / 2, col_w - inset - column - ui::px(4) - indent,
+                  meta_h);
           }
+          shown(row.pin, pin);
           shown(row.meta, meta);
         }
         ++rows;

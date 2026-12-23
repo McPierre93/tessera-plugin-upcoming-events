@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.3 - 2026-12-23
+- A pin stands before an event's place, and the place comes first on its line (before "until ...").
+
 ## 0.2.2 - 2026-12-22
 - A wide tile uses columns only when the events do not fit in one: a short list takes the whole width, so titles
   and places are no longer cut with room to spare.

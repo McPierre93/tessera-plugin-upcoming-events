@@ -1,7 +1,7 @@
 # Upcoming Events
 
 The coming events of up to seven Home Assistant calendars as one list on a tile, grouped by day ("Today",
-"Tomorrow", "Tue 22 Dec"), each with its time, title and place, and a stripe in the colour of its calendar.
+"Tomorrow", "Tue 22 Dec"), each with its time, title and place (after a pin), and a stripe in the colour of its calendar.
 
 - A single cell shows the next event; 2x1 two or three, 2x2 five to seven, a tall tile a long list. A wide tile (four
   cells across on a 10-inch screen, or the whole page) puts the list in columns, read from left to right: up to twenty
