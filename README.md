@@ -11,6 +11,10 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 - What does not fit is left out; there is no scrolling.
 - When Home Assistant cannot be asked, the tile keeps its last list and says "not up to date" in its top corner.
 
+![From the next event on a single cell to a long list on a whole page](images/every-size.png)
+
+![The list follows the look of your screen, light or dark](images/light-and-dark.png)
+
 ## Set up
 
 1. Add the plugin to a screen in Tessera. The screen builds once.

@@ -3,6 +3,7 @@
 ## 0.3.0 - 2026-12-23
 - Tap an event for its details: a popup with its calendar, its whole title, when it is, its place and its
   description. A tap beside the events asks for the list again, as a tap anywhere did before.
+- A picture on the Plugins page (`store.png`), and two more in the README.
 
 ## 0.2.3 - 2026-12-23
 - A pin stands before an event's place, and the place comes first on its line (before "until ...").
