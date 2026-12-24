@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1 - 2026-12-24
+- The README says which screens the plugin was tested on.
+
 ## 0.3.0 - 2026-12-23
 - Tap an event for its details: a popup with its calendar, its whole title, when it is, its place and its
   description. A tap beside the events asks for the list again, as a tap anywhere did before.

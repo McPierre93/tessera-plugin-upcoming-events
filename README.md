@@ -40,3 +40,10 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
   so no event is missing in between. Lower **Days ahead** if a busy calendar crowds out the others.
 - The colours are the screen's own theme colours nearest to each name, a little darker on the light look.
 - Nothing leaves your home: the plugin talks to Home Assistant only, through the Tessera app.
+
+## Tested on
+
+- Guition JC8012P4A1C, 10.1 inches (1280 x 800)
+- Guition ESP32-S3-4848S040, 4 inches (480 x 480)
+
+Tried it on another screen? Tell me in an issue how it went.
