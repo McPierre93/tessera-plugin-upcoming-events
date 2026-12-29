@@ -47,3 +47,7 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 - Guition ESP32-S3-4848S040, 4 inches (480 x 480)
 
 Tried it on another screen? Tell me in an issue how it went.
+
+## Made with AI
+
+This plugin was written with an AI assistant (Claude) and tested on the screens above.

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 - 2026-12-29
+- The plugin says it was made with AI: the Plugins page shows it, and the update asks once before it is built.
+
 ## 0.3.1 - 2026-12-24
 - The README says which screens the plugin was tested on.
 
