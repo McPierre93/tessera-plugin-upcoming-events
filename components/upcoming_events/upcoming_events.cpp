@@ -342,6 +342,7 @@ class DetailPopup : public tessera::Popup {
     if (ui::pictures()) {
       for (auto &tile : tiles_) {
         tile = ui::picture(c.parent);
+        lv_obj_set_style_radius(tile, 0, 0);  // square, so the six tiles meet as one map
         shown(tile, false);
       }
       pin_ = ui::label(c.parent, Font::ICON, theme::INK);
@@ -535,20 +536,27 @@ class AgendaTile : public tessera::Tile {
     // Every part, once: hidden until a paint places it.
     int made = 0;
     for (auto &row : rows_) {
+      // The row's own box, the parent of all its parts: clear, or the soft ground of what runs now.
       row.glow = ui::block(c.parent, theme::ACCENT_TINT);
-      row.stripe = ui::block(c.parent, theme::SLATE);
+      lv_obj_set_style_pad_all(row.glow, 0, 0);
+      lv_obj_set_style_border_width(row.glow, 0, 0);
+      lv_obj_remove_flag(row.glow, LV_OBJ_FLAG_SCROLLABLE);
+      lv_obj_remove_flag(row.glow, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_add_flag(row.glow, LV_OBJ_FLAG_EVENT_BUBBLE);
+      lv_obj_t *const box = row.glow;
+      row.stripe = ui::block(box, theme::SLATE);
       lv_obj_set_style_radius(row.stripe, ui::px(2), 0);
-      row.time = ui::label(c.parent, Font::BODY_LARGE, theme::INK_SOFT);
-      row.title = ui::label(c.parent, Font::TITLE, theme::INK);
-      row.who = ui::label(c.parent, Font::BODY, theme::MUTED);
+      row.time = ui::label(box, Font::BODY_LARGE, theme::INK_SOFT);
+      row.title = ui::label(box, Font::TITLE, theme::INK);
+      row.who = ui::label(box, Font::BODY, theme::MUTED);
       lv_obj_set_style_text_align(row.who, LV_TEXT_ALIGN_RIGHT, 0);
-      row.pin = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+      row.pin = ui::label(box, Font::ICON_SMALL, theme::MUTED);
       ui::set_text(row.pin, ui::icon(PIN));
-      row.meta = ui::label(c.parent, Font::BODY, theme::MUTED);
+      row.meta = ui::label(box, Font::BODY, theme::MUTED);
       for (lv_obj_t *part : {row.glow, row.stripe, row.time, row.title, row.who, row.pin, row.meta}) shown(part, false);
       if (weather_days_ && made++ < WEATHER_ROWS) {
-        row.sky = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
-        row.degrees = ui::label(c.parent, Font::BODY, theme::INK_SOFT);
+        row.sky = ui::label(box, Font::ICON_SMALL, theme::MUTED);
+        row.degrees = ui::label(box, Font::BODY, theme::INK_SOFT);
         lv_obj_set_style_text_align(row.degrees, LV_TEXT_ALIGN_RIGHT, 0);
         shown(row.sky, false);
         shown(row.degrees, false);
@@ -1233,11 +1241,15 @@ class AgendaTile : public tessera::Tile {
           Row &row = rows_[rows];
           const lv_color_t colour = hue_color(slots_[e.slot].hue);
           fill(row.stripe, colour);
-          place(row.stripe, x0, y + ui::px(2), stripe_w, row_h - ui::px(4));
-          shown(row.stripe, true);
+          // The row's box holds its parts, placed in it: `at` takes the tile's place and gives the box's.
+          const int bx = x0, by = y;
+          auto at = [&](lv_obj_t *part, int px_, int py_, int pw, int ph) { place(part, px_ - bx, py_ - by, pw, ph); };
+          place(row.glow, x0, y, col_w, row_h);
+          shown(row.glow, true);
           // What runs now stands on a soft ground, its time in the accent.
-          if (w.running) place(row.glow, x0, y, col_w, row_h);
-          shown(row.glow, w.running);
+          lv_obj_set_style_bg_opa(row.glow, w.running ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+          at(row.stripe, x0, y + ui::px(2), stripe_w, row_h - ui::px(4));
+          shown(row.stripe, true);
           ui::set_font(row.time, time_font);
           ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
           ui::set_text(row.time, w.time);
@@ -1254,13 +1266,13 @@ class AgendaTile : public tessera::Tile {
           }
           const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
           if (side) {
-            place(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
-            place(row.title, x0 + inset + column, y + (line_h - title_h) / 2, line_w - who_gap, title_h);
-            if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
+            at(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
+            at(row.title, x0 + inset + column, y + (line_h - title_h) / 2, line_w - who_gap, title_h);
+            if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
           } else {
-            place(row.time, x0 + inset, y, line_w - who_gap, time_h);
-            place(row.title, x0 + inset, y + time_h, line_w, title_h);
-            if (who_w) place(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
+            at(row.time, x0 + inset, y, line_w - who_gap, time_h);
+            at(row.title, x0 + inset, y + time_h, line_w, title_h);
+            if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
           }
           shown(row.time, true);
           shown(row.title, true);
@@ -1281,13 +1293,13 @@ class AgendaTile : public tessera::Tile {
               const int tw = ui::text_width(temp, Font::BODY) + ui::px(2);
               x -= tw;
               ui::set_text(row.degrees, temp);
-              place(row.degrees, x, y + line_h + (mh - meta_h) / 2, tw, meta_h);
+              at(row.degrees, x, y + line_h + (mh - meta_h) / 2, tw, meta_h);
             }
             if (has_sign) {
               const int sw = ui::text_width(sign, Font::ICON_SMALL);
               x -= sw + (temp.empty() ? 0 : ui::px(ui::large() ? 4 : 2));
               ui::set_text(row.sky, sign);
-              place(row.sky, x, y + line_h + (mh - pin_h) / 2, sw, pin_h);
+              at(row.sky, x, y + line_h + (mh - pin_h) / 2, sw, pin_h);
             }
             shown(row.degrees, !temp.empty());
             shown(row.sky, has_sign);
@@ -1297,9 +1309,9 @@ class AgendaTile : public tessera::Tile {
             const int mx = x0 + inset + column;
             const int mh = row_h - line_h;
             const int indent = pin ? pin_w + ui::px(ui::large() ? 6 : 4) : 0;
-            if (pin) place(row.pin, mx, y + line_h + (mh - pin_h) / 2, pin_w, pin_h);
+            if (pin) at(row.pin, mx, y + line_h + (mh - pin_h) / 2, pin_w, pin_h);
             ui::set_text(row.meta, w.meta);
-            place(row.meta, mx + indent, y + line_h + (mh - meta_h) / 2,
+            at(row.meta, mx + indent, y + line_h + (mh - meta_h) / 2,
                   std::max(0, col_w - inset - column - ui::px(4) - indent - sky_w), meta_h);
           }
           shown(row.pin, pin);

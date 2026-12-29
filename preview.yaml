@@ -1,69 +1,91 @@
-# What tools/preview.py shows (docs/PREVIEW.md): three calendars in three colours, and the answer of
-# calendar.get_events the tiles ask for. Times are made from the moment of the run ("{now+2h}"), so a running event
-# runs and nothing has passed. The bench writes no date without a time, so the whole-day events have fixed dates: move
-# them when they lie in the past (the long holiday keeps one running until 2027-01-08).
+# What tools/preview.py shows (docs/PREVIEW.md), and what tools/store_image.py puts on the Plugins page's picture, the
+# first example first: three calendars in three colours with the weather, and the answers of calendar.get_events and
+# weather.get_forecasts the tiles ask for. Times are made from the moment of the run ("{now+2h}", one unit each), so a
+# running event runs and nothing has passed. The bench writes no date without a time, so the whole-day events have
+# fixed dates: move them when they lie in the past (the long holiday keeps one running until 2027-01-08).
 tiles:
   - tile: agenda
     name: Upcoming Events
     options:
-      cal_1: calendar.familie
+      weather: weather.home
+      cal_1: calendar.family
       colour_1: green
-      cal_2: calendar.arbeit
+      cal_2: calendar.work
       colour_2: blue
-      cal_3: calendar.schule
+      cal_3: calendar.school
       colour_3: pink
-      name_3: Kita & Schule
     sizes: [2x2, 2x4, 3x2, 4x3, full]
   - tile: agenda
     name: Next
-    options: { cal_1: calendar.familie, cal_2: calendar.arbeit, colour_2: blue, cal_3: calendar.schule, colour_3: pink }
+    options: { cal_1: calendar.family, cal_2: calendar.work, colour_2: blue, cal_3: calendar.school, colour_3: pink }
     sizes: [1x1, 2x1]
   - tile: agenda
+    name: Weather now only
+    options: { weather: weather.home, weather_show: now, cal_1: calendar.family, cal_2: calendar.work, colour_2: blue }
+    sizes: [2x2]
+  - tile: agenda
     name: Empty calendar
-    options: { cal_1: calendar.leer }
+    options: { cal_1: calendar.empty }
     sizes: [2x1]
   - tile: agenda
     name: No calendar
     sizes: [1x1]
 
 states:
-  calendar.familie:
+  weather.home:
+    state: partlycloudy
+    attributes: { friendly_name: Home, temperature: 4.2, temperature_unit: "°C" }
+  calendar.family:
     state: "on"
-    attributes: { friendly_name: Familie, message: Zahnarzt }
-  calendar.arbeit:
+    attributes: { friendly_name: Family, message: Christmas market }
+  calendar.work:
     state: "off"
-    attributes: { friendly_name: Arbeit }
-  calendar.schule:
+    attributes: { friendly_name: Work }
+  calendar.school:
     state: "off"
-    attributes: { friendly_name: Schule }
-  calendar.leer:
+    attributes: { friendly_name: School }
+  calendar.empty:
     state: "off"
-    attributes: { friendly_name: Leer }
+    attributes: { friendly_name: Empty }
 
 commands:
   "call_service:calendar.get_events":
-    calendar.familie:
+    calendar.family:
       events:
-        # Running now: "jetzt" on a soft ground.
-        - { start: "{now-30m}", end: "{now+45m}", summary: Zahnarzt, location: "Praxis Dr. Muster, Hauptstr. 5" }
+        # Running now: on a soft ground, its time in the accent.
+        - { start: "{now-30m}", end: "{now+45m}", summary: Christmas market, location: "Rathausmarkt, Hamburg" }
+        - { start: "{now+2h}", end: "{now+150m}", summary: Dinner with Anna, location: Trattoria Roma }
         # A long title, cut with dots.
-        - { start: "{now+1d}", end: "{now+1d}", summary: "Elternabend Klasse 4b mit Wahl der Elternvertreter", location: Grundschule }
-        # Several days, with a time: "bis ..." under it.
-        - { start: "{now+2d}", end: "{now+4d}", summary: Besuch bei Oma, location: Hamburg }
-    calendar.arbeit:
+        - { start: "{now+1d}", end: "{now+25h}", summary: "Parents' evening of class 4b with the vote for the class representatives", location: Primary school }
+        # Several days, with a time: "until ..." under it.
+        - { start: "{now+2d}", end: "{now+4d}", summary: Visit to Grandma, location: Hamburg }
+    calendar.work:
       events:
         # No place.
-        - { start: "{now+3h}", end: "{now+4h}", summary: Teammeeting }
-        - { start: "{now+1d}", end: "{now+1d}", summary: Vorstandssitzung, location: Raum 2.14 }
-        - { start: "{now+5d}", end: "{now+5d}", summary: Quartalsabschluss }
-    calendar.schule:
+        - { start: "{now+1h}", end: "{now+2h}", summary: Team meeting }
+        - { start: "{now+26h}", end: "{now+27h}", summary: Project review, location: Room 2.14 }
+        - { start: "{now+5d}", end: "{now+121h}", summary: Quarterly report }
+    calendar.school:
       events:
         # Whole days: a holiday running for weeks, and single days.
-        - { start: "2026-12-19", end: "2027-01-09", summary: Weihnachtsferien }
-        - { start: "2026-12-22", end: "2026-12-23", summary: Müllabfuhr }
-        - { start: "2026-12-29", end: "2026-12-30", summary: Müllabfuhr }
-        - { start: "2027-01-05", end: "2027-01-06", summary: Müllabfuhr }
-    calendar.leer:
+        - { start: "2026-12-19", end: "2027-01-09", summary: Christmas holidays }
+        - { start: "2027-01-05", end: "2027-01-06", summary: Bin collection }
+    calendar.empty:
       events: []
+  # The daily forecast, one entry a day: its sign and highest temperature stand beside each event of that day.
+  "call_service:weather.get_forecasts":
+    weather.home:
+      forecast:
+        - { datetime: "{now}", condition: partlycloudy, temperature: 6.1, templow: 1.0 }
+        - { datetime: "{now+1d}", condition: snowy, temperature: 0.8, templow: -3.0 }
+        - { datetime: "{now+2d}", condition: sunny, temperature: 3.4, templow: -2.5 }
+        - { datetime: "{now+3d}", condition: rainy, temperature: 5.2, templow: 2.0 }
+        - { datetime: "{now+4d}", condition: cloudy, temperature: 4.0, templow: 1.5 }
+        - { datetime: "{now+5d}", condition: pouring, temperature: 7.3, templow: 3.9 }
+
+# The answer of OpenStreetMap's search for a tapped event's place (the fetch `where`), the same for every place: the map
+# in its details. The bench draws its six tiles itself; nothing is fetched from the internet.
+answers:
+  where: [{ lat: "53.5508610", lon: "9.9928977", display_name: "Rathausmarkt, Hamburg, Germany" }]
 
 time_zone: Europe/Berlin

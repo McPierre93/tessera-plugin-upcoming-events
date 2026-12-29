@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 - 2026-12-29
+- The map in an event's details is one picture: its six tiles meet without rounded corners between them.
+- The picture on the Plugins page is made by Tessera's own tool, with the real firmware, from English examples with the
+  weather in `preview.yaml`.
+
 ## 1.1.0 - 2026-12-29
 - The weather beside each event: its day's sign and highest temperature, from the weather entity's daily forecast,
   as far ahead as the forecast goes. **Show the weather** in a tile's options keeps it beside the events, in the top
