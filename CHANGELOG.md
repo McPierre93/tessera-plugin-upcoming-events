@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0 - 2026-12-29
+- Weather: choose a weather entity in a tile's options, and the tile shows the weather now (its sign and temperature)
+  in its top right corner. Leave it empty to hide it; empty is the default, and the tile then looks as before.
+- **Show location** and **Show end time** are settings of the screen again, for all its tiles, so the weather has a
+  place among a tile's options. Both start on: if you had turned one off on a tile, turn it off once more in the
+  plugin's details on the screen's Plugins tab. The update builds the screen once, for the two settings.
+- A place written on several lines shows whole in an event's details, its lines joined with commas, instead of ending
+  after its first line.
+
 ## 0.3.2 - 2026-12-29
 - The plugin says it was made with AI: the Plugins page shows it, and the update asks once before it is built.
 

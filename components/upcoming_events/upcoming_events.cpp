@@ -180,6 +180,20 @@ static lv_color_t hue_color(Hue hue) {
 
 // ---- Small helpers for parts ----
 
+// The sign of a weather condition, of Tessera's icon set (as Tessera's own weather tile draws it); 0 for none.
+static uint32_t weather_icon(const char *condition) {
+  static const struct { const char *condition; uint32_t icon; } SIGNS[] = {
+      {"sunny", 0xF0599},           {"clear-night", 0xF0594},     {"partlycloudy", 0xF0595},
+      {"cloudy", 0xF0590},          {"rainy", 0xF0597},           {"pouring", 0xF0596},
+      {"snowy", 0xF0598},           {"snowy-rainy", 0xF067F},     {"fog", 0xF0591},
+      {"hail", 0xF0592},            {"lightning", 0xF0593},       {"lightning-rainy", 0xF067E},
+      {"windy", 0xF059D},           {"windy-variant", 0xF059D},
+  };
+  for (const auto &sign : SIGNS)
+    if (strcmp(sign.condition, condition) == 0) return sign.icon;
+  return 0;
+}
+
 static void shown(lv_obj_t *part, bool on) {
   if (!part) return;
   const bool hidden = lv_obj_has_flag(part, LV_OBJ_FLAG_HIDDEN);
@@ -193,6 +207,27 @@ static void place(lv_obj_t *part, int x, int y, int w, int h) {
 }
 
 static void fill(lv_obj_t *block, lv_color_t colour) { lv_obj_set_style_bg_color(block, colour, 0); }
+
+// A calendar's text on one line: a break (a place "An der Bahn\nMeine" as a phone's calendar writes it) becomes
+// `joint`, a tab a space, and spaces stand once with none at the ends.
+static void one_line(char *out, size_t size, const char *text, const char *joint) {
+  std::string line;
+  for (const char *c = text; *c; ++c) {
+    if (*c == '\r') continue;
+    if (*c == '\n') {
+      while (!line.empty() && line.back() == ' ') line.pop_back();
+      if (!line.empty() && line.back() != ',') line += joint;
+      else if (!line.empty()) line += ' ';
+    } else {
+      line += *c == '\t' ? ' ' : *c;
+    }
+  }
+  std::string tidy;
+  for (char ch : line)
+    if (ch != ' ' || (!tidy.empty() && tidy.back() != ' ')) tidy += ch;
+  while (!tidy.empty() && tidy.back() == ' ') tidy.pop_back();
+  snprintf(out, size, "%s", tidy.c_str());
+}
 
 // How many lines `text` takes in `font` at `width`, broken between words as a label of several lines breaks it; at
 // most `most`.
@@ -359,8 +394,9 @@ class AgendaTile : public tessera::Tile {
     // How far it looks ahead and what an event shows: options of the tile (a number may come as 14 or 14.0).
     const double days = c.options["days"] | 14.0;
     days_ = std::isnan(days) ? 14 : std::max(1, std::min(60, static_cast<int>(std::lround(days))));
-    show_place_ = c.options["show_place"] | true;
-    show_end_ = c.options["show_end"] | true;
+    // The weather now, from the entity chosen for it; none chosen: nothing of it is made, asked or drawn.
+    const char *weather = c.options["weather"] | "";
+    weather_on_ = strncmp(weather, "weather.", 8) == 0;
     // The calendars of the tile: a place without one is left out, a calendar named twice counts once.
     static const Hue DEFAULTS[SLOTS] = {Hue::GREEN, Hue::BLUE,    Hue::PINK,   Hue::YELLOW,
                                         Hue::PURPLE, Hue::MAGENTA, Hue::ORANGE};
@@ -402,14 +438,22 @@ class AgendaTile : public tessera::Tile {
     shown(middle_, false);
     note_ = ui::label(c.parent, Font::BODY, theme::SUBTLE);
     shown(note_, false);
+    if (weather_on_) {
+      sky_ = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+      degrees_ = ui::label(c.parent, Font::BODY, theme::INK_SOFT);
+      lv_obj_set_style_text_align(degrees_, LV_TEXT_ALIGN_RIGHT, 0);
+      shown(sky_, false);
+      shown(degrees_, false);
+    }
 
     plugin_->join(this);
     dirty_ = true;
   }
 
-  // The chosen calendars, as the app sends them: their names in Home Assistant.
+  // The chosen calendars, as the app sends them: their names in Home Assistant. And the weather, when one is chosen.
   void on_state(JsonObjectConst data) override {
     JsonObjectConst entities = data["entities"];
+    if (weather_on_) take_weather(entities["weather"]);
     for (int i = 0; i < SLOTS; ++i) {
       char key[16];
       snprintf(key, sizeof(key), "cal_%d", i + 1);
@@ -425,6 +469,13 @@ class AgendaTile : public tessera::Tile {
     if (!epoch) {  // the screen's clock is not set yet
       paint(0);
       return;
+    }
+    // The screen's settings: a switch paints again.
+    const bool where = plugin_->show_location(), end = plugin_->show_end();
+    if (where != show_place_ || end != show_end_) {
+      show_place_ = where;
+      show_end_ = end;
+      dirty_ = true;
     }
     // A new day: ask again shortly after midnight, and the headings move.
     const int32_t today = local_day(epoch);
@@ -457,6 +508,8 @@ class AgendaTile : public tessera::Tile {
     for (auto &head : heads_) ui::set_color(head, theme::MUTED);
     ui::set_color(middle_, theme::MUTED);
     ui::set_color(note_, theme::SUBTLE);
+    if (sky_) ui::set_color(sky_, theme::MUTED);
+    if (degrees_) ui::set_color(degrees_, theme::INK_SOFT);
     paint(tessera::epoch());  // the stripes, the times and the calendars' names take their colours there
   }
 
@@ -571,7 +624,9 @@ class AgendaTile : public tessera::Tile {
     const int32_t offset = local_offset(tessera::epoch());
     JsonArrayConst list = calendar_of(message["result"], slots_[notes_slot_].entity)["events"];
     for (JsonObjectConst raw : list) {
-      if (strcmp(raw["summary"] | "", notes_title_) != 0) continue;
+      char title[sizeof(notes_title_)];
+      one_line(title, sizeof(title), raw["summary"] | "", " ");
+      if (strcmp(title, notes_title_) != 0) continue;
       const Moment start = parse_moment(raw["start"] | "", offset);
       const int64_t key = !start.ok ? INT64_MIN
                           : start.all_day ? static_cast<int64_t>(start.day) * 86400
@@ -646,8 +701,8 @@ class AgendaTile : public tessera::Tile {
           e.last_day = e.end > e.start ? local_day(e.end - 1) : e.first_day;
           e.key = static_cast<int64_t>(e.start) + offset;
         }
-        snprintf(e.title, sizeof(e.title), "%s", raw["summary"] | "");
-        snprintf(e.place, sizeof(e.place), "%s", raw["location"] | "");
+        one_line(e.title, sizeof(e.title), raw["summary"] | "", " ");
+        one_line(e.place, sizeof(e.place), raw["location"] | "", ", ");
         events_.push_back(e);
         ++counts[i];
         last_key[i] = std::max(last_key[i], e.key);
@@ -684,6 +739,61 @@ class AgendaTile : public tessera::Tile {
       if (n >= 32 && strncmp(key, entity, n) == 0) return pair.value().as<JsonObjectConst>();
     }
     return JsonObjectConst();
+  }
+
+  // The weather entity as the app sends it: its condition and its temperature. Nothing while it has no value.
+  void take_weather(JsonObjectConst entity) {
+    const char *state = entity["state"] | "";
+    char sky[24];
+    snprintf(sky, sizeof(sky), "%s", state);
+    JsonVariantConst t = entity["attributes"]["temperature"];
+    double degrees = NAN;
+    if (t.is<double>()) degrees = t.as<double>();
+    else if (t.is<const char *>()) degrees = atof(t.as<const char *>());
+    if (strcmp(sky, sky_state_) != 0 || !(degrees == degrees_now_ || (std::isnan(degrees) && std::isnan(degrees_now_)))) {
+      snprintf(sky_state_, sizeof(sky_state_), "%s", sky);
+      degrees_now_ = degrees;
+      dirty_ = true;
+    }
+  }
+
+  // The weather in the tile's top right corner: its sign and its temperature, laid out from the right edge. Returns the
+  // width it takes, 0 when there is nothing to show (no entity chosen, or no value yet).
+  int place_weather(int line_y, int line_h) {
+    if (!weather_on_) return 0;
+    const uint32_t code = weather_icon(sky_state_);
+    const std::string sign = code ? ui::icon(code) : "";
+    const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
+    std::string temp;
+    if (!std::isnan(degrees_now_)) {
+      temp = std::to_string(static_cast<long>(std::lround(degrees_now_)));
+      if (temp == "-0") temp = "0";
+      temp += ui::covers("\u00B0", Font::BODY) ? "\u00B0" : "";
+    }
+    if (!has_sign && temp.empty()) {
+      shown(sky_, false);
+      shown(degrees_, false);
+      return 0;
+    }
+    const int edge = ui::px(4);
+    int x = width_ - edge;
+    if (!temp.empty()) {
+      const int w = ui::text_width(temp, Font::BODY) + ui::px(2);
+      const int h = ui::line_height(Font::BODY);
+      x -= w;
+      ui::set_text(degrees_, temp);
+      place(degrees_, x, line_y + (line_h - h) / 2, w, h);
+    }
+    shown(degrees_, !temp.empty());
+    if (has_sign) {
+      const int w = ui::text_width(sign, Font::ICON_SMALL);
+      const int h = ui::line_height(Font::ICON_SMALL);
+      x -= w + (temp.empty() ? 0 : ui::px(ui::large() ? 6 : 4));
+      ui::set_text(sky_, sign);
+      place(sky_, x, line_y + (line_h - h) / 2, w, h);
+    }
+    shown(sky_, has_sign);
+    return width_ - x;
   }
 
   // ---- Painting ----
@@ -767,6 +877,10 @@ class AgendaTile : public tessera::Tile {
 
     int used_rows = 0, used_heads = 0;
     hits_count_ = 0;
+    // The weather on the first line, at the right. With it a heading line takes the height of its sign.
+    const int head_line = weather_on_ ? std::max(ui::line_height(Font::BODY), ui::line_height(Font::ICON_SMALL))
+                                      : ui::line_height(Font::BODY);
+    const int weather_w = place_weather(0, head_line);
     if (!message.empty()) {
       // A word in the middle, and under it that the list is not up to date.
       const int h = ui::line_height(Font::BODY_LARGE);
@@ -782,7 +896,7 @@ class AgendaTile : public tessera::Tile {
       shown(note_, !note.empty());
     } else {
       shown(middle_, false);
-      lay_out(shown_events, count, now, gap, note, note_w, used_rows, used_heads);
+      lay_out(shown_events, count, now, gap, note, note_w, weather_w, head_line, used_rows, used_heads);
     }
     for (int i = used_rows; i < MAX_ROWS; ++i)
       for (lv_obj_t *part :
@@ -798,8 +912,8 @@ class AgendaTile : public tessera::Tile {
     return strchr(slots_[s].entity, '.') + 1;
   }
 
-  void lay_out(const int *order, int count, uint32_t now, int gap, const std::string &note, int note_w, int &used_rows,
-               int &used_heads) {
+  void lay_out(const int *order, int count, uint32_t now, int gap, const std::string &note, int note_w, int weather_w,
+               int head_line, int &used_rows, int &used_heads) {
     // The words of each event that may show, for the width of the time column.
     struct Words { std::string time, meta; bool running, pinned; int32_t day; };
     Words words[MAX_ROWS];
@@ -810,7 +924,11 @@ class AgendaTile : public tessera::Tile {
       words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running, words[i].pinned);
     }
 
-    const int head_h = ui::line_height(Font::BODY);
+    // A heading's line: the words' height, or with the weather shown the height of its sign. The weather stands at the
+    // right of the top line, so a heading there (in the last column) ends before it.
+    const int head_h = weather_w ? head_line : ui::line_height(Font::BODY);
+    const int text_h = ui::line_height(Font::BODY);
+    const int weather_room = weather_w ? weather_w + ui::px(ui::large() ? 12 : 8) : 0;
     const int title_h = ui::line_height(Font::TITLE);
     const int meta_h = ui::line_height(Font::BODY);
     // The pin is a sign of the top bar's icons, a little taller than the words: a second line with it takes its height.
@@ -884,9 +1002,11 @@ class AgendaTile : public tessera::Tile {
           if (!dry) {
             lv_obj_t *head = heads_[heads];
             ui::set_text(head, capitals(day_name(w.day)));
-            // The first heading leaves room on its right for the note that the list is not up to date.
-            const int right = heads == 0 && !note.empty() ? note_room + ui::px(6) : 0;
-            place(head, x0, y, col_w - right, head_h);
+            // The first heading leaves room on its right for the note that the list is not up to date, a heading on
+            // the top line of the last column for the weather.
+            int right = heads == 0 && !note.empty() ? note_room + ui::px(6) : 0;
+            if (y == 0 && col == cols - 1) right += weather_room;
+            place(head, x0, y + (head_h - text_h) / 2, col_w - right, text_h);
             shown(head, true);
           }
           ++heads;
@@ -968,11 +1088,12 @@ class AgendaTile : public tessera::Tile {
     const int col_w = run(cols, false).col_w;
     note_w = std::min(note_w, col_w / 2);
 
-    // The note, on the first heading's line.
+    // The note, on the first heading's line: before the weather when both share it.
     if (!note.empty()) {
       ui::set_text(note_, note);
       lv_obj_set_style_text_align(note_, LV_TEXT_ALIGN_RIGHT, 0);
-      place(note_, col_w - note_w, 0, note_w, head_h);
+      const int before = cols == 1 ? weather_room : 0;
+      place(note_, col_w - note_w - before, (head_h - text_h) / 2, note_w, text_h);
     }
     shown(note_, !note.empty());
   }
@@ -1006,6 +1127,12 @@ class AgendaTile : public tessera::Tile {
   int64_t notes_key_ = 0;
   char notes_title_[52] = {};
   lv_obj_t *middle_{}, *note_{};
+
+  // The weather, when an entity is chosen for it: its condition and temperature, and the two parts that show them.
+  bool weather_on_ = false;
+  char sky_state_[24] = {};
+  double degrees_now_ = NAN;
+  lv_obj_t *sky_{}, *degrees_{};
 };
 
 // ---- The plugin ----
@@ -1015,6 +1142,19 @@ void UpcomingEvents::setup() { add_tile("agenda", [this]() { return new AgendaTi
 void UpcomingEvents::join(AgendaTile *tile) { tiles_.push_back(tile); }
 
 void UpcomingEvents::leave(AgendaTile *tile) { tiles_.erase(std::remove(tiles_.begin(), tiles_.end(), tile), tiles_.end()); }
+
+bool UpcomingEvents::settings(tessera::SettingsPage &page) {
+  page.icon = "\U000F00ED";  // calendar
+  page.toggle(text("setting_location"), [this]() { return show_location(); },
+              [this](bool on) {
+                if (show_location_) on ? show_location_->turn_on() : show_location_->turn_off();
+              });
+  page.toggle(text("setting_end"), [this]() { return show_end(); },
+              [this](bool on) {
+                if (show_end_) on ? show_end_->turn_on() : show_end_->turn_off();
+              });
+  return true;
+}
 
 void UpcomingEvents::on_message(JsonObjectConst message) {
   for (AgendaTile *tile : tiles_) tile->answer(message);

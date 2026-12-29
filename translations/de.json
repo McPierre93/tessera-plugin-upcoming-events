@@ -14,7 +14,9 @@
     "day_format": "{wd}, {dd}.{mm}.",
     "wd_1": "So", "wd_2": "Mo", "wd_3": "Di", "wd_4": "Mi", "wd_5": "Do", "wd_6": "Fr", "wd_7": "Sa",
     "mon_1": "Jan", "mon_2": "Feb", "mon_3": "Mär", "mon_4": "Apr", "mon_5": "Mai", "mon_6": "Jun",
-    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez"
+    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez",
+    "setting_location": "Ort anzeigen",
+    "setting_end": "Endzeit anzeigen"
   },
   "app": {
     "name": "Upcoming Events",
@@ -33,9 +35,11 @@
     "colour_red": "Rot", "colour_gray": "Grau",
     "setting_days": "Tage voraus",
     "setting_days_hint": "Wie weit diese Kachel vorausschaut, 1 bis 60 Tage.",
+    "weather": "Wetter",
+    "weather_hint": "Leer lassen, um das Wetter auszublenden.",
     "setting_location": "Ort anzeigen",
-    "setting_location_hint": "Eine zweite, kleinere Zeile mit dem Ort des Termins.",
+    "setting_location_hint": "Eine zweite, kleinere Zeile mit dem Ort des Termins, auf jeder Kachel dieses Displays.",
     "setting_end": "Endzeit anzeigen",
-    "setting_end_hint": "14:00-15:30 statt 14:00."
+    "setting_end_hint": "14:00-15:30 statt 14:00, auf jeder Kachel dieses Displays."
   }
 }

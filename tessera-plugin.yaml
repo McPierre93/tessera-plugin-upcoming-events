@@ -3,7 +3,7 @@
 # of its calendars), merges and sorts them on the screen, and keeps the last good list when an ask fails.
 # Every name, label and hint below is a key into translations/<language>.json, part "app" (docs/MANIFEST.md).
 id: upcoming_events
-version: 0.3.2
+version: 1.0.0
 # 0.26: options of kind entity (0.15) in groups, and more than 12 options on a tile; 0.27: the theme's instrument
 # roles, whose glow is the green of a calendar.
 api: "0.27"
@@ -24,6 +24,12 @@ permissions:
 # Written with an AI assistant (Claude), tested on real screens.
 attributes: [ai-developed]
 
+# Two settings of plugin.yaml, for every tile of the plugin on a screen: in the plugin's details in Tessera, in Home
+# Assistant and on the screen's own settings page. A change takes effect at once, without a build.
+settings:
+  - { key: upcoming_events_show_location, label: setting_location, hint: setting_location_hint }
+  - { key: upcoming_events_show_end_time, label: setting_end, hint: setting_end_hint }
+
 tiles:
   - id: agenda
     name: tile_name
@@ -31,17 +37,17 @@ tiles:
     # 1x1 the next event, 2x1 two or three, 2x2 five to seven; a wide tile (the editor offers what the screen's grid
     # takes, up to the whole page) puts the list in up to three columns.
     sizes: { min: 1x1, max: 9x9, full: true }
-    # At most 20 rows of an event (a stripe, a highlight, four labels: time, title, calendar, place), 10 day headings
-    # and two labels for what it waits for or that the list is not up to date.
-    memory: 14500
+    # At most 20 rows of an event (a stripe, a highlight, four labels: time, title, calendar, place), 10 day headings,
+    # two labels for what it waits for or that the list is not up to date, and two for the weather when it is chosen.
+    memory: 15000
     example: tile_example
-    # How far the tile looks ahead and what an event shows, per tile and without a build: first in the inspector.
+    # How far the tile looks ahead and the weather beside it, per tile and without a build: first in the inspector.
     # Then seven places for a calendar: the calendar itself, its colour and an optional name; a place without a calendar
-    # is left out. 3 + 7 x 3 = 24, the most a tile may have.
+    # is left out. 2 + 7 x 3 = 23 of the 24 a tile may have; the place and the end time are settings of the screen.
     options:
       - { id: days, kind: number, label: setting_days, hint: setting_days_hint, min: 1, max: 60, step: 1, default: 14 }
-      - { id: show_place, kind: toggle, label: setting_location, hint: setting_location_hint, default: true }
-      - { id: show_end, kind: toggle, label: setting_end, hint: setting_end_hint, default: true }
+      # No default: empty, the tile shows no weather, sends nothing for it and keeps no room for it.
+      - { id: weather, kind: entity, domains: [weather], attributes: [temperature, temperature_unit], label: weather, hint: weather_hint }
       - { id: cal_1, kind: entity, domains: [calendar], group: slot_1, label: calendar, hint: calendar_hint }
       - &colour { id: colour_1, kind: choice, group: slot_1, label: colour, default: green, choices: [
           { value: green, label: colour_green }, { value: blue, label: colour_blue },

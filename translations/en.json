@@ -14,7 +14,9 @@
     "day_format": "{wd} {d} {mon}",
     "wd_1": "Sun", "wd_2": "Mon", "wd_3": "Tue", "wd_4": "Wed", "wd_5": "Thu", "wd_6": "Fri", "wd_7": "Sat",
     "mon_1": "Jan", "mon_2": "Feb", "mon_3": "Mar", "mon_4": "Apr", "mon_5": "May", "mon_6": "Jun",
-    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec"
+    "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec",
+    "setting_location": "Show location",
+    "setting_end": "Show end time"
   },
   "app": {
     "name": "Upcoming Events",
@@ -33,9 +35,11 @@
     "colour_red": "Red", "colour_gray": "Grey",
     "setting_days": "Days ahead",
     "setting_days_hint": "How far ahead this tile looks, 1 to 60 days.",
+    "weather": "Weather",
+    "weather_hint": "Leave it empty to hide the weather.",
     "setting_location": "Show location",
-    "setting_location_hint": "A second, smaller line with where an event is.",
+    "setting_location_hint": "A second, smaller line with where an event is, on every tile of this screen.",
     "setting_end": "Show end time",
-    "setting_end_hint": "14:00-15:30 instead of 14:00."
+    "setting_end_hint": "14:00-15:30 instead of 14:00, on every tile of this screen."
   }
 }

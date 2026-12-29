@@ -23,8 +23,12 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 3. In the inspector, open **Calendar 1** and choose a calendar. Give it a colour, and a name if the calendar's own is
    long (with two calendars or more, the name stands in its colour beside each event). Do the same for up to six
    more calendars.
-4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14), **Show location** and **Show end
-   time** (both on by default). Each tile has its own, and a change needs no build.
+4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14) and choose a **Weather** entity to
+   show the weather now (its sign and temperature) in the tile's top right corner. Each tile has its own, and a change
+   needs no build. Leave **Weather** empty to hide it: the tile then shows no weather and keeps no room for it.
+5. Optional: **Show location** and **Show end time** (both on by default) are settings of the screen, for all its
+   tiles of Upcoming Events: in the plugin's details on the screen's Plugins tab in Tessera, in Home Assistant, or on
+   the screen's own settings page (hold the top bar, Settings, Plugins). A change needs no build.
 
 ## Good to know
 
@@ -34,6 +38,8 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 - Tap an event for its details: a popup with its calendar, its whole title, when it is, its place and its description.
   The description is asked for at that moment, for that event alone, and shows a moment later (its first 48 bytes, as
   Home Assistant's answers reach the screen).
+- A place written on several lines (as a phone's calendar writes an address) is shown on one, its lines joined with
+  commas.
 - Times are shown in the screen's time zone and in its clock format (24 hours or AM/PM, as the screen is set).
 - Home Assistant's answer reaches the screen bounded to about 3 KB: titles and places are cut at 48 bytes, and with many
   events the latest ones of each calendar are dropped. The tile then shows nothing after the last event it is sure of,
