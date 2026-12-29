@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.1.0 - 2026-12-29
+- The weather beside each event: its day's sign and highest temperature, from the weather entity's daily forecast,
+  as far ahead as the forecast goes. **Show the weather** in a tile's options keeps it beside the events, in the top
+  right corner, or both (the default). The app asks once before the update, as the plugin now asks Home Assistant for
+  the forecast.
+- The picture on the Plugins page shows the weather, and a new one in the README a tapped event with its map. The
+  README says that the label Cloud comes from the map alone.
+
 ## 1.0.0 - 2026-12-29
 - Weather: choose a weather entity in a tile's options, and the tile shows the weather now (its sign and temperature)
   in its top right corner. Leave it empty to hide it; empty is the default, and the tile then looks as before.

@@ -480,9 +480,19 @@ struct Hit {
   int event = -1;  // its index in the list
 };
 
+// The weather of a day, from the weather entity's daily forecast: its sign and its highest temperature.
+struct Forecast {
+  int32_t day = 0;
+  uint32_t icon = 0;
+  double high = NAN;
+};
+static constexpr int MAX_FORECAST = 16;
+static constexpr int WEATHER_ROWS = 16;  // rows with a place for their day's weather (the tile's memory holds no more)
+
 struct Row {
   // who: the calendar's name, in its colour; pin: the sign before the place on the second line
   lv_obj_t *glow{}, *stripe{}, *time{}, *title{}, *who{}, *pin{}, *meta{};
+  lv_obj_t *sky{}, *degrees{};  // the day's weather at the right of the second line, when a weather entity is chosen
 };
 
 class AgendaTile : public tessera::Tile {
@@ -498,7 +508,12 @@ class AgendaTile : public tessera::Tile {
     days_ = std::isnan(days) ? 14 : std::max(1, std::min(60, static_cast<int>(std::lround(days))));
     // The weather now, from the entity chosen for it; none chosen: nothing of it is made, asked or drawn.
     const char *weather = c.options["weather"] | "";
-    weather_on_ = strncmp(weather, "weather.", 8) == 0;
+    weather_on_ = strncmp(weather, "weather.", 8) == 0 && strlen(weather) < sizeof(weather_entity_);
+    if (weather_on_) snprintf(weather_entity_, sizeof(weather_entity_), "%s", weather);
+    // Where it shows: "both" (now in the top right corner, and each event's day beside it), "events" or "now".
+    const char *where = c.options["weather_show"] | "both";
+    weather_now_ = weather_on_ && strcmp(where, "events") != 0;
+    weather_days_ = weather_on_ && strcmp(where, "now") != 0;
     // The calendars of the tile: a place without one is left out, a calendar named twice counts once.
     static const Hue DEFAULTS[SLOTS] = {Hue::GREEN, Hue::BLUE,    Hue::PINK,   Hue::YELLOW,
                                         Hue::PURPLE, Hue::MAGENTA, Hue::ORANGE};
@@ -518,6 +533,7 @@ class AgendaTile : public tessera::Tile {
     }
 
     // Every part, once: hidden until a paint places it.
+    int made = 0;
     for (auto &row : rows_) {
       row.glow = ui::block(c.parent, theme::ACCENT_TINT);
       row.stripe = ui::block(c.parent, theme::SLATE);
@@ -530,6 +546,13 @@ class AgendaTile : public tessera::Tile {
       ui::set_text(row.pin, ui::icon(PIN));
       row.meta = ui::label(c.parent, Font::BODY, theme::MUTED);
       for (lv_obj_t *part : {row.glow, row.stripe, row.time, row.title, row.who, row.pin, row.meta}) shown(part, false);
+      if (weather_days_ && made++ < WEATHER_ROWS) {
+        row.sky = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
+        row.degrees = ui::label(c.parent, Font::BODY, theme::INK_SOFT);
+        lv_obj_set_style_text_align(row.degrees, LV_TEXT_ALIGN_RIGHT, 0);
+        shown(row.sky, false);
+        shown(row.degrees, false);
+      }
     }
     for (auto &head : heads_) {
       head = ui::label(c.parent, Font::BODY, theme::MUTED);
@@ -605,6 +628,8 @@ class AgendaTile : public tessera::Tile {
       ui::set_color(row.title, theme::INK);
       ui::set_color(row.pin, theme::MUTED);
       ui::set_color(row.meta, theme::MUTED);
+      if (row.sky) ui::set_color(row.sky, theme::MUTED);
+      if (row.degrees) ui::set_color(row.degrees, theme::INK_SOFT);
       fill(row.glow, ui::color(theme::ACCENT_TINT));
     }
     for (auto &head : heads_) ui::set_color(head, theme::MUTED);
@@ -635,6 +660,11 @@ class AgendaTile : public tessera::Tile {
     if (notes_asked_ && re == notes_asked_) {
       notes_asked_ = 0;
       take_notes(message);
+      return;
+    }
+    if (forecast_asked_ && re == forecast_asked_) {
+      forecast_asked_ = 0;
+      take_forecast(message);
       return;
     }
     if (where_asked_ && re == where_asked_) {
@@ -792,6 +822,53 @@ class AgendaTile : public tessera::Tile {
     asked_ = tessera::send(plugin_, request.as<JsonObjectConst>());
     asked_at_ = now;
     if (!asked_) failed(now);  // no app, or not connected: keep what we have
+    if (weather_days_) ask_forecast();
+  }
+
+  // Ask Home Assistant for the weather entity's daily forecast, with the events: the weather beside each of them.
+  void ask_forecast() {
+    JsonDocument request;
+    request["ask"] = "call_service:weather.get_forecasts";
+    request["data"]["entity_id"] = weather_entity_;
+    request["data"]["type"] = "daily";
+    forecast_asked_ = tessera::send(plugin_, request.as<JsonObjectConst>());
+  }
+
+  // The answer: {"weather.home": {"forecast": [{"datetime", "condition", "temperature", "templow", ...}]}}, each day
+  // once, its local day from its time. A failed one keeps the days it had; an entity without a daily forecast has none.
+  void take_forecast(JsonObjectConst message) {
+    if (!(message["ok"] | false)) return;
+    JsonArrayConst list = calendar_of(message["result"], weather_entity_)["forecast"];
+    const int32_t offset = local_offset(tessera::epoch());
+    int count = 0;
+    for (JsonObjectConst raw : list) {
+      if (count >= MAX_FORECAST) break;
+      const Moment at = parse_moment(raw["datetime"] | "", offset);
+      if (!at.ok) continue;
+      Forecast f;
+      f.day = at.all_day ? at.day : local_day(at.utc);
+      f.icon = weather_icon(raw["condition"] | "");
+      JsonVariantConst t = raw["temperature"];
+      if (t.is<double>()) f.high = t.as<double>();
+      if (count && forecast_[count - 1].day == f.day) continue;  // a day twice: its first
+      forecast_[count++] = f;
+    }
+    forecast_count_ = count;
+    dirty_ = true;
+  }
+
+  // The forecast of a day, or none.
+  const Forecast *forecast_of(int32_t day) const {
+    for (int i = 0; i < forecast_count_; ++i)
+      if (forecast_[i].day == day && (forecast_[i].icon || !std::isnan(forecast_[i].high))) return &forecast_[i];
+    return nullptr;
+  }
+
+  // A temperature in whole degrees, with the sign where the font has it.
+  static std::string degrees_text(double value) {
+    std::string out = std::to_string(static_cast<long>(std::lround(value)));
+    if (out == "-0") out = "0";
+    return out + (ui::covers("\u00B0", Font::BODY) ? "\u00B0" : "");
   }
 
   // An ask that failed: keep the last good list and say it is not up to date; ask again in 1, 2, then 5 minutes.
@@ -892,15 +969,16 @@ class AgendaTile : public tessera::Tile {
   // width it takes, 0 when there is nothing to show (no entity chosen, or no value yet).
   int place_weather(int line_y, int line_h) {
     if (!weather_on_) return 0;
+    if (!weather_now_) {
+      shown(sky_, false);
+      shown(degrees_, false);
+      return 0;
+    }
     const uint32_t code = weather_icon(sky_state_);
     const std::string sign = code ? ui::icon(code) : "";
     const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
     std::string temp;
-    if (!std::isnan(degrees_now_)) {
-      temp = std::to_string(static_cast<long>(std::lround(degrees_now_)));
-      if (temp == "-0") temp = "0";
-      temp += ui::covers("\u00B0", Font::BODY) ? "\u00B0" : "";
-    }
+    if (!std::isnan(degrees_now_)) temp = degrees_text(degrees_now_);
     if (!has_sign && temp.empty()) {
       shown(sky_, false);
       shown(degrees_, false);
@@ -1009,7 +1087,7 @@ class AgendaTile : public tessera::Tile {
     int used_rows = 0, used_heads = 0;
     hits_count_ = 0;
     // The weather on the first line, at the right. With it a heading line takes the height of its sign.
-    const int head_line = weather_on_ ? std::max(ui::line_height(Font::BODY), ui::line_height(Font::ICON_SMALL))
+    const int head_line = weather_on_ && weather_now_ ? std::max(ui::line_height(Font::BODY), ui::line_height(Font::ICON_SMALL))
                                       : ui::line_height(Font::BODY);
     const int weather_w = place_weather(0, head_line);
     if (!message.empty()) {
@@ -1029,10 +1107,13 @@ class AgendaTile : public tessera::Tile {
       shown(middle_, false);
       lay_out(shown_events, count, now, gap, note, note_w, weather_w, head_line, used_rows, used_heads);
     }
-    for (int i = used_rows; i < MAX_ROWS; ++i)
+    for (int i = used_rows; i < MAX_ROWS; ++i) {
       for (lv_obj_t *part :
            {rows_[i].glow, rows_[i].stripe, rows_[i].time, rows_[i].title, rows_[i].who, rows_[i].pin, rows_[i].meta})
         shown(part, false);
+      if (rows_[i].sky) shown(rows_[i].sky, false);
+      if (rows_[i].degrees) shown(rows_[i].degrees, false);
+    }
     for (int i = used_heads; i < MAX_HEADS; ++i) shown(heads_[i], false);
   }
 
@@ -1046,13 +1127,15 @@ class AgendaTile : public tessera::Tile {
   void lay_out(const int *order, int count, uint32_t now, int gap, const std::string &note, int note_w, int weather_w,
                int head_line, int &used_rows, int &used_heads) {
     // The words of each event that may show, for the width of the time column.
-    struct Words { std::string time, meta; bool running, pinned; int32_t day; };
+    // `sky`: the weather of the day it stands under, when the forecast has that day (then it has a second line).
+    struct Words { std::string time, meta; bool running, pinned; int32_t day; const Forecast *sky; };
     Words words[MAX_ROWS];
     const int n = std::min(count, MAX_ROWS);
     for (int i = 0; i < n; ++i) {
       const Event &e = events_[order[i]];
       words[i].day = std::max(e.first_day, today_);
       words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running, words[i].pinned);
+      words[i].sky = weather_days_ ? forecast_of(words[i].day) : nullptr;
     }
 
     // A heading's line: the words' height, or with the weather shown the height of its sign. The weather stands at the
@@ -1109,7 +1192,8 @@ class AgendaTile : public tessera::Tile {
         const int x0 = col * (col_w + gutter);
         const bool new_day = w.day != day;
         const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
-        int row_h = line_h + (w.meta.empty() ? 0 : w.pinned ? pinned_h : meta_h);
+        const bool second = !w.meta.empty() || w.sky;
+        int row_h = line_h + (!second ? 0 : w.pinned || w.sky ? pinned_h : meta_h);
         // A day heading needs room for its first event under it. What does not fit goes on in the next column, under
         // its day's heading again; in the last column an event whose second line does not fit goes without.
         if (y + head_space + row_h > list_h) {
@@ -1120,7 +1204,7 @@ class AgendaTile : public tessera::Tile {
             --i;
             continue;
           }
-          if (!w.meta.empty() && y + head_space + line_h <= list_h) {
+          if (second && y + head_space + line_h <= list_h) {
             row_h = line_h;
             f.squeezed = true;
           } else {
@@ -1181,16 +1265,42 @@ class AgendaTile : public tessera::Tile {
           shown(row.time, true);
           shown(row.title, true);
           shown(row.who, who_w > 0);
-          const bool meta = row_h > line_h;
+          const bool lower = row_h > line_h;
+          const bool meta = lower && !w.meta.empty();
           const bool pin = meta && w.pinned;
+          // The day's weather at the right end of the second line: its sign and its highest temperature.
+          int sky_w = 0;
+          if (row.sky) {
+            const bool sky = lower && w.sky;
+            const std::string sign = sky && w.sky->icon ? ui::icon(w.sky->icon) : "";
+            const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
+            const std::string temp = sky && !std::isnan(w.sky->high) ? degrees_text(w.sky->high) : "";
+            const int mh = row_h - line_h;
+            int x = x0 + col_w - ui::px(4);
+            if (!temp.empty()) {
+              const int tw = ui::text_width(temp, Font::BODY) + ui::px(2);
+              x -= tw;
+              ui::set_text(row.degrees, temp);
+              place(row.degrees, x, y + line_h + (mh - meta_h) / 2, tw, meta_h);
+            }
+            if (has_sign) {
+              const int sw = ui::text_width(sign, Font::ICON_SMALL);
+              x -= sw + (temp.empty() ? 0 : ui::px(ui::large() ? 4 : 2));
+              ui::set_text(row.sky, sign);
+              place(row.sky, x, y + line_h + (mh - pin_h) / 2, sw, pin_h);
+            }
+            shown(row.degrees, !temp.empty());
+            shown(row.sky, has_sign);
+            if (!temp.empty() || has_sign) sky_w = x0 + col_w - ui::px(4) - x + ui::px(ui::large() ? 12 : 8);
+          }
           if (meta) {
             const int mx = x0 + inset + column;
             const int mh = row_h - line_h;
             const int indent = pin ? pin_w + ui::px(ui::large() ? 6 : 4) : 0;
             if (pin) place(row.pin, mx, y + line_h + (mh - pin_h) / 2, pin_w, pin_h);
             ui::set_text(row.meta, w.meta);
-            place(row.meta, mx + indent, y + line_h + (mh - meta_h) / 2, col_w - inset - column - ui::px(4) - indent,
-                  meta_h);
+            place(row.meta, mx + indent, y + line_h + (mh - meta_h) / 2,
+                  std::max(0, col_w - inset - column - ui::px(4) - indent - sky_w), meta_h);
           }
           shown(row.pin, pin);
           shown(row.meta, meta);
@@ -1261,7 +1371,11 @@ class AgendaTile : public tessera::Tile {
   lv_obj_t *middle_{}, *note_{};
 
   // The weather, when an entity is chosen for it: its condition and temperature, and the two parts that show them.
-  bool weather_on_ = false;
+  bool weather_on_ = false, weather_now_ = true, weather_days_ = true;
+  char weather_entity_[96] = {};
+  Forecast forecast_[MAX_FORECAST];
+  int forecast_count_ = 0;
+  uint32_t forecast_asked_ = 0;
   char sky_state_[24] = {};
   double degrees_now_ = NAN;
   lv_obj_t *sky_{}, *degrees_{};

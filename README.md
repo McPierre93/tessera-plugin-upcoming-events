@@ -25,9 +25,11 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 3. In the inspector, open **Calendar 1** and choose a calendar. Give it a colour, and a name if the calendar's own is
    long (with two calendars or more, the name stands in its colour beside each event). Do the same for up to six
    more calendars.
-4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14) and choose a **Weather** entity to
-   show the weather now (its sign and temperature) in the tile's top right corner. Each tile has its own, and a change
-   needs no build. Leave **Weather** empty to hide it: the tile then shows no weather and keeps no room for it.
+4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14) and choose a **Weather** entity.
+   The tile then shows the weather now (its sign and temperature) in its top right corner, and beside each event the
+   weather of its day (its sign and highest temperature) from the entity's daily forecast; **Show the weather** keeps
+   one of the two. Each tile has its own, and a change needs no build. Leave **Weather** empty to hide it: the tile
+   then shows no weather, asks for none and keeps no room for it.
 5. Optional: **Show location**, **Show end time** and **Show map** (all on by default) are settings of the screen, for all its
    tiles of Upcoming Events: in the plugin's details on the screen's Plugins tab in Tessera, in Home Assistant, or on
    the screen's own settings page (hold the top bar, Settings, Plugins). A change needs no build.
@@ -43,6 +45,9 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 - With **Show map** on, the details of an event with a place also show a small map of the streets around it, with a
   pin on the place: OpenStreetMap's search finds the place, and its map tiles draw it. A place it does not know (a
   name rather than an address) shows no map, and a screen without room or memory for pictures (the CYD) shows none.
+- The weather beside an event comes from the weather entity's daily forecast (`weather.get_forecasts`), asked with the
+  events: as many days ahead as the weather service gives (often 5 to 10), the first 16 events of a tile. A weather
+  entity without a daily forecast shows the weather now only.
 - A place written on several lines (as a phone's calendar writes an address) is shown on one, its lines joined with
   commas.
 - Times are shown in the screen's time zone and in its clock format (24 hours or AM/PM, as the screen is set).
@@ -57,7 +62,7 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 The label Cloud in the Tessera app comes from the map alone: the plugin works fully without it, and with **Show map**
 off nothing leaves your home.
 
-The events, the calendars and the weather stay in your home: the plugin asks Home Assistant for them through the
+The events, the calendars, the weather and its forecast stay in your home: the plugin asks Home Assistant for them through the
 Tessera app.
 
 Only the map asks a service outside: when you tap an event that has a place, and **Show map** is on, the Tessera app
