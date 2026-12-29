@@ -15,6 +15,8 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 
 ![The list follows the look of your screen, light or dark](images/light-and-dark.png)
 
+![Tap an event for its time, its whole place, its description and a small map of the streets around it](images/tap-for-details.png)
+
 ## Set up
 
 1. Add the plugin to a screen in Tessera. The screen builds once.
