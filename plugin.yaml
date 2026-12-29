@@ -1,4 +1,4 @@
-# What a screen gets when it takes this plugin: two settings, kept on the screen and shown in Home Assistant, in the
+# What a screen gets when it takes this plugin: three settings, kept on the screen and shown in Home Assistant, in the
 # plugin's details in Tessera and on the screen's own settings page, and the component that reads them. Days ahead and
 # the weather are options of each tile, chosen in the editor's inspector beside the calendars.
 
@@ -17,7 +17,15 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     entity_category: config
+  - platform: template
+    id: upcoming_events_map
+    name: "Upcoming Events show map"         # key upcoming_events_show_map
+    icon: mdi:map-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
 
 upcoming_events:
   show_location: upcoming_events_location
   show_end: upcoming_events_end
+  show_map: upcoming_events_map

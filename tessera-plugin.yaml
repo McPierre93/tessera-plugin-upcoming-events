@@ -21,14 +21,34 @@ permissions:
   # The events of the tile's calendars, asked through the app; the answer comes back unmapped (bounded by the app),
   # because `answers` keeps one value per text field and a list of events needs a list of titles and places.
   ha_commands: ["call_service:calendar.get_events"]
-# Written with an AI assistant (Claude), tested on real screens.
-attributes: [ai-developed]
+  # The map in an event's details (the setting Show map): OpenStreetMap's search finds the place, its tiles draw the
+  # streets around it. Asked only when an event with a place is tapped.
+  network: [nominatim.openstreetmap.org, tile.openstreetmap.org]
+# Written with an AI assistant (Claude), tested on real screens; the map asks OpenStreetMap, outside the home.
+attributes: [ai-developed, cloud]
+privacy: https://github.com/McPierre93/tessera-plugin-upcoming-events#privacy
 
 # Two settings of plugin.yaml, for every tile of the plugin on a screen: in the plugin's details in Tessera, in Home
 # Assistant and on the screen's own settings page. A change takes effect at once, without a build.
 settings:
   - { key: upcoming_events_show_location, label: setting_location, hint: setting_location_hint }
   - { key: upcoming_events_show_end_time, label: setting_end, hint: setting_end_hint }
+  - { key: upcoming_events_show_map, label: setting_map, hint: setting_map_hint }
+
+# Where a tapped event's place is: asked by the screen with the place (`fetch:where`), once a month per place at most.
+fetch:
+  - id: where
+    asked: [place]
+    url: https://nominatim.openstreetmap.org/search?q={place}&format=jsonv2&limit=1
+    every: 30d
+    map:
+      fields:
+        lat: { path: "[0].lat", as: number }
+        lon: { path: "[0].lon", as: number }
+
+# The details of an event: the map's six tiles.
+popups:
+  - { id: details, pictures: 6 }
 
 tiles:
   - id: agenda

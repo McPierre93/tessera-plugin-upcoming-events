@@ -16,7 +16,8 @@
     "mon_1": "Jan", "mon_2": "Feb", "mon_3": "Mär", "mon_4": "Apr", "mon_5": "Mai", "mon_6": "Jun",
     "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez",
     "setting_location": "Ort anzeigen",
-    "setting_end": "Endzeit anzeigen"
+    "setting_end": "Endzeit anzeigen",
+    "setting_map": "Karte anzeigen"
   },
   "app": {
     "name": "Upcoming Events",
@@ -40,6 +41,8 @@
     "setting_location": "Ort anzeigen",
     "setting_location_hint": "Eine zweite, kleinere Zeile mit dem Ort des Termins, auf jeder Kachel dieses Displays.",
     "setting_end": "Endzeit anzeigen",
-    "setting_end_hint": "14:00-15:30 statt 14:00, auf jeder Kachel dieses Displays."
+    "setting_end_hint": "14:00-15:30 statt 14:00, auf jeder Kachel dieses Displays.",
+    "setting_map": "Karte anzeigen",
+    "setting_map_hint": "Eine kleine Karte in den Details eines angetippten Termins. Der Ort geht dafür an OpenStreetMap."
   }
 }

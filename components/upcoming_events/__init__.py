@@ -1,6 +1,6 @@
 """Upcoming Events: the coming events of several Home Assistant calendars as one list on a tile.
 
-The two settings (the place, the end time) are ESPHome switches of plugin.yaml; this component reads them and registers
+The three settings (the place, the end time, the map) are ESPHome switches of plugin.yaml; this component reads them and registers
 the tile (upcoming_events.cpp), whose options hold the rest. register_plugin() takes the id, version, tile memory and
 the screen's texts from the manifest and translations/ beside this folder.
 """
@@ -13,6 +13,7 @@ DEPENDENCIES = ["smart_display"]
 
 CONF_SHOW_LOCATION = "show_location"
 CONF_SHOW_END = "show_end"
+CONF_SHOW_MAP = "show_map"
 
 upcoming_events_ns = cg.esphome_ns.namespace("upcoming_events")
 UpcomingEvents = upcoming_events_ns.class_("UpcomingEvents", cg.Component)
@@ -22,6 +23,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.GenerateID(): cv.declare_id(UpcomingEvents),
         cv.Optional(CONF_SHOW_LOCATION): cv.use_id(switch.Switch),
         cv.Optional(CONF_SHOW_END): cv.use_id(switch.Switch),
+        cv.Optional(CONF_SHOW_MAP): cv.use_id(switch.Switch),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -34,3 +36,5 @@ async def to_code(config):
         cg.add(var.set_show_location(await cg.get_variable(config[CONF_SHOW_LOCATION])))
     if CONF_SHOW_END in config:
         cg.add(var.set_show_end(await cg.get_variable(config[CONF_SHOW_END])))
+    if CONF_SHOW_MAP in config:
+        cg.add(var.set_show_map(await cg.get_variable(config[CONF_SHOW_MAP])))

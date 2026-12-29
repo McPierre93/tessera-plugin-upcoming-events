@@ -16,7 +16,8 @@
     "mon_1": "Jan", "mon_2": "Feb", "mon_3": "Mar", "mon_4": "Apr", "mon_5": "May", "mon_6": "Jun",
     "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec",
     "setting_location": "Show location",
-    "setting_end": "Show end time"
+    "setting_end": "Show end time",
+    "setting_map": "Show map"
   },
   "app": {
     "name": "Upcoming Events",
@@ -40,6 +41,8 @@
     "setting_location": "Show location",
     "setting_location_hint": "A second, smaller line with where an event is, on every tile of this screen.",
     "setting_end": "Show end time",
-    "setting_end_hint": "14:00-15:30 instead of 14:00, on every tile of this screen."
+    "setting_end_hint": "14:00-15:30 instead of 14:00, on every tile of this screen.",
+    "setting_map": "Show map",
+    "setting_map_hint": "A small map in the details of a tapped event. For it, the place goes to OpenStreetMap."
   }
 }

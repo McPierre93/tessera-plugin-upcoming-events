@@ -26,7 +26,7 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14) and choose a **Weather** entity to
    show the weather now (its sign and temperature) in the tile's top right corner. Each tile has its own, and a change
    needs no build. Leave **Weather** empty to hide it: the tile then shows no weather and keeps no room for it.
-5. Optional: **Show location** and **Show end time** (both on by default) are settings of the screen, for all its
+5. Optional: **Show location**, **Show end time** and **Show map** (all on by default) are settings of the screen, for all its
    tiles of Upcoming Events: in the plugin's details on the screen's Plugins tab in Tessera, in Home Assistant, or on
    the screen's own settings page (hold the top bar, Settings, Plugins). A change needs no build.
 
@@ -38,6 +38,9 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 - Tap an event for its details: a popup with its calendar, its whole title, when it is, its place and its description.
   The description is asked for at that moment, for that event alone, and shows a moment later (its first 48 bytes, as
   Home Assistant's answers reach the screen).
+- With **Show map** on, the details of an event with a place also show a small map of the streets around it, with a
+  pin on the place: OpenStreetMap's search finds the place, and its map tiles draw it. A place it does not know (a
+  name rather than an address) shows no map, and a screen without room or memory for pictures (the CYD) shows none.
 - A place written on several lines (as a phone's calendar writes an address) is shown on one, its lines joined with
   commas.
 - Times are shown in the screen's time zone and in its clock format (24 hours or AM/PM, as the screen is set).
@@ -45,7 +48,19 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
   events the latest ones of each calendar are dropped. The tile then shows nothing after the last event it is sure of,
   so no event is missing in between. Lower **Days ahead** if a busy calendar crowds out the others.
 - The colours are the screen's own theme colours nearest to each name, a little darker on the light look.
-- Nothing leaves your home: the plugin talks to Home Assistant only, through the Tessera app.
+- Apart from the map, nothing leaves your home: the plugin talks to Home Assistant only, through the Tessera app.
+
+## Privacy
+
+The events, the calendars and the weather stay in your home: the plugin asks Home Assistant for them through the
+Tessera app.
+
+Only the map asks a service outside: when you tap an event that has a place, and **Show map** is on, the Tessera app
+sends that place (its text, without the event's title, time or calendar) to OpenStreetMap's search
+(`nominatim.openstreetmap.org`), and loads the map tiles around the place it found (`tile.openstreetmap.org`). The app
+keeps the answer for a month, so a place is asked about once. OpenStreetMap sees your home's internet address, as any
+website you open does: see the [OpenStreetMap Foundation's privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
+Turn **Show map** off, and nothing is sent.
 
 ## Tested on
 

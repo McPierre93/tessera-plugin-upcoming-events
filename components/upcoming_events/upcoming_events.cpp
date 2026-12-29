@@ -267,7 +267,50 @@ struct Detail {
   char place[52] = {};
   char notes[52] = {};
   uint32_t asked = 0;
+  // Where the place is, once OpenStreetMap found it (the question `found` asked it): the map under the words.
+  double lat = NAN, lon = NAN;
+  uint32_t found = 0;
 };
+
+// The map of a place: 3 x 2 of OpenStreetMap's tiles at street level, the place in the middle one of the top row's
+// half, so a pin stands on it with the streets around.
+static constexpr int MAP_ZOOM = 16;
+static constexpr int MAP_COLS = 3, MAP_ROWS = 2;
+static constexpr double PI_ = 3.14159265358979323846;
+
+// A place as a question to OpenStreetMap's search, in the letters the app lets a question have: an umlaut as its
+// letter (the search reads "Olper" as "Ölper"), a sign as a space, at most 64 characters, cut between words.
+static std::string place_query(const char *text) {
+  std::string out;
+  for (const unsigned char *c = reinterpret_cast<const unsigned char *>(text); *c; ++c) {
+    if (*c == 0xC3 && c[1]) {
+      const unsigned char n = *++c;
+      // Latin-1 letters of two bytes: the letter without its marks.
+      static const char *LETTERS = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";
+      if (n == 0x9F) out += "ss";
+      else if (n >= 0x80 && n <= 0xBF && LETTERS[n - 0x80] != 'x' && LETTERS[n - 0x80] != '/') out += LETTERS[n - 0x80];
+      else out += ' ';
+    } else if (*c >= 0x80) {
+      while ((c[1] & 0xC0) == 0x80) ++c;  // another letter: left out
+      out += ' ';
+    } else if (isalnum(*c) || *c == '.' || *c == '-' || *c == '_' || *c == ':' || *c == '+') {
+      out += static_cast<char>(*c);
+    } else {
+      out += ' ';
+    }
+  }
+  std::string tidy;
+  for (char ch : out)
+    if (ch != ' ' || (!tidy.empty() && tidy.back() != ' ')) tidy += ch;
+  while (!tidy.empty() && tidy.back() == ' ') tidy.pop_back();
+  if (tidy.size() > 64) {
+    tidy.resize(64);
+    const size_t space = tidy.rfind(' ');
+    if (space != std::string::npos && space > 20) tidy.resize(space);
+    while (!tidy.empty() && tidy.back() == ' ') tidy.pop_back();
+  }
+  return tidy;
+}
 static Detail detail;
 
 class DetailPopup;
@@ -293,6 +336,21 @@ class DetailPopup : public tessera::Popup {
       icons_[i] = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
       ui::set_text(icons_[i], ui::icon(ICONS[i]));
       texts_[i] = ui::text(c.parent, Font::BODY_LARGE, theme::INK_SOFT);
+    }
+    // The map: its tiles first, the pin and the credit over them. Only where the screen shows pictures.
+    height_ = c.height;
+    if (ui::pictures()) {
+      for (auto &tile : tiles_) {
+        tile = ui::picture(c.parent);
+        shown(tile, false);
+      }
+      pin_ = ui::label(c.parent, Font::ICON, theme::INK);
+      ui::set_text(pin_, ui::icon(PIN));
+      credit_ = ui::label(c.parent, Font::BODY, theme::SUBTLE);
+      lv_obj_set_style_text_align(credit_, LV_TEXT_ALIGN_RIGHT, 0);
+      ui::set_text(credit_, ui::covers("\u00A9", Font::BODY) ? "\u00A9 OpenStreetMap" : "(c) OpenStreetMap");
+      shown(pin_, false);
+      shown(credit_, false);
     }
     detail_popup = this;
     lay_out();
@@ -344,12 +402,56 @@ class DetailPopup : public tessera::Popup {
       place(texts_[i], tx, y + std::max(0, (ih - lw) / 2), width_ - tx, lines * lw);
       y += row_h + g / 2;
     }
+    lay_out_map(y + g / 2, colour);
   }
 
  private:
+  // The map under the words, once the place was found, as large as the room left lets it be; nothing without it.
+  void lay_out_map(int y, lv_color_t colour) {
+    const bool found = tiles_[0] && !std::isnan(detail.lat) && !std::isnan(detail.lon);
+    const int credit_h = ui::line_height(Font::BODY);
+    const int side = std::min(width_ / MAP_COLS, (height_ - y - credit_h) / MAP_ROWS);
+    const bool map = found && side >= ui::px(40);
+    for (auto *tile : tiles_)
+      if (tile) shown(tile, map);
+    if (pin_) shown(pin_, map);
+    if (credit_) shown(credit_, map);
+    if (!map) return;
+
+    // Where the place lies on the tiles of the zoom, in tiles: the first column the one left of it, the first row the
+    // one above when it lies in the upper half of its tile.
+    const double n = static_cast<double>(1 << MAP_ZOOM);
+    const double lat = std::max(-85.0, std::min(85.0, detail.lat)) * PI_ / 180.0;
+    const double fx = (detail.lon + 180.0) / 360.0 * n;
+    const double fy = (1.0 - std::asinh(std::tan(lat)) / PI_) / 2.0 * n;
+    const long x0 = static_cast<long>(std::floor(fx)) - 1;
+    const long y0 = std::max(0L, std::min(static_cast<long>(n) - MAP_ROWS, static_cast<long>(std::floor(fy - 0.5))));
+    const int left = (width_ - side * MAP_COLS) / 2;
+    for (int row = 0; row < MAP_ROWS; ++row) {
+      for (int col = 0; col < MAP_COLS; ++col) {
+        lv_obj_t *tile = tiles_[row * MAP_COLS + col];
+        const long tx = ((x0 + col) % static_cast<long>(n) + static_cast<long>(n)) % static_cast<long>(n);
+        char url[80];
+        snprintf(url, sizeof(url), "https://tile.openstreetmap.org/%d/%ld/%ld.png", MAP_ZOOM, tx, y0 + row);
+        place(tile, left + col * side, y + row * side, side, side);
+        ui::set_picture(tile, url, tessera::Fit::COVER);
+      }
+    }
+    // The pin's point on the place, in the calendar's colour.
+    const int px = left + static_cast<int>((fx - x0) * side);
+    const int py = y + static_cast<int>((fy - y0) * side);
+    const int pw = ui::text_width(ui::icon(PIN), Font::ICON);
+    const int ph = ui::line_height(Font::ICON);
+    lv_obj_set_style_text_color(pin_, colour, 0);
+    place(pin_, px - pw / 2, py - ph * 7 / 8, pw, ph);
+    ui::set_color(credit_, theme::SUBTLE);
+    place(credit_, left, y + side * MAP_ROWS, side * MAP_COLS, credit_h);
+  }
+
   static constexpr int ROWS = 3;  // when, where, what about
-  int width_ = 0, key_ = 0, corner_ = 0;
+  int width_ = 0, height_ = 0, key_ = 0, corner_ = 0;
   lv_obj_t *dot_{}, *who_{}, *title_{}, *icons_[ROWS]{}, *texts_[ROWS]{};
+  lv_obj_t *tiles_[MAP_COLS * MAP_ROWS]{}, *pin_{}, *credit_{};
 };
 
 // ---- The tile ----
@@ -535,6 +637,11 @@ class AgendaTile : public tessera::Tile {
       take_notes(message);
       return;
     }
+    if (where_asked_ && re == where_asked_) {
+      where_asked_ = 0;
+      take_where(message);
+      return;
+    }
     if (!asked_ || re != asked_) return;
     asked_ = 0;
     const uint32_t now = tessera::epoch();
@@ -562,8 +669,32 @@ class AgendaTile : public tessera::Tile {
     snprintf(detail.title, sizeof(detail.title), "%s", e.title);
     snprintf(detail.when, sizeof(detail.when), "%s", when_of(e).c_str());
     snprintf(detail.place, sizeof(detail.place), "%s", e.place);
-    tessera::show_popup(plugin_, []() -> tessera::Popup * { return new DetailPopup(); });
+    tessera::show_popup(plugin_, "details", []() -> tessera::Popup * { return new DetailPopup(); });
     ask_notes(e);
+    ask_where(e);
+  }
+
+  // Ask OpenStreetMap where the place is, for its map: only with the screen's setting on, on a screen that shows
+  // pictures, and for an event with a place.
+  void ask_where(const Event &e) {
+    if (!plugin_->show_map() || !ui::pictures() || !e.place[0]) return;
+    const std::string query = place_query(e.place);
+    if (query.size() < 3) return;
+    JsonDocument request;
+    request["ask"] = "fetch:where";
+    request["data"]["place"] = query;
+    where_asked_ = tessera::send(plugin_, request.as<JsonObjectConst>());
+    detail.found = where_asked_;
+  }
+
+  // The answer: where the place is, or nothing when OpenStreetMap does not know it (the popup then has no map).
+  void take_where(JsonObjectConst message) {
+    if (!(message["ok"] | false) || detail.found == 0) return;
+    JsonVariantConst lat = message["result"]["lat"], lon = message["result"]["lon"];
+    if (!lat.is<double>() || !lon.is<double>()) return;
+    detail.lat = lat.as<double>();
+    detail.lon = lon.as<double>();
+    if (detail_popup) detail_popup->lay_out();
   }
 
   // When an event is, in words: "Heute · 16:00–17:00", "Mo, 04.01. – Fr, 08.01. · ganztägig",
@@ -1126,6 +1257,7 @@ class AgendaTile : public tessera::Tile {
   uint8_t notes_slot_ = 0;
   int64_t notes_key_ = 0;
   char notes_title_[52] = {};
+  uint32_t where_asked_ = 0;  // the question where a tapped event's place is
   lv_obj_t *middle_{}, *note_{};
 
   // The weather, when an entity is chosen for it: its condition and temperature, and the two parts that show them.
@@ -1152,6 +1284,10 @@ bool UpcomingEvents::settings(tessera::SettingsPage &page) {
   page.toggle(text("setting_end"), [this]() { return show_end(); },
               [this](bool on) {
                 if (show_end_) on ? show_end_->turn_on() : show_end_->turn_off();
+              });
+  page.toggle(text("setting_map"), [this]() { return show_map(); },
+              [this](bool on) {
+                if (show_map_) on ? show_map_->turn_on() : show_map_->turn_off();
               });
   return true;
 }
