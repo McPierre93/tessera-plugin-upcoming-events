@@ -20,8 +20,8 @@ tiles:
     options: { cal_1: calendar.family, cal_2: calendar.work, colour_2: blue, cal_3: calendar.school, colour_3: pink }
     sizes: [1x1, 2x1]
   - tile: agenda
-    name: Weather now only
-    options: { weather: weather.home, weather_show: now, cal_1: calendar.family, cal_2: calendar.work, colour_2: blue }
+    name: Weather off
+    options: { weather: weather.home, weather_show: "off", cal_1: calendar.family, cal_2: calendar.work, colour_2: blue }
     sizes: [2x2]
   - tile: agenda
     name: Empty calendar
@@ -34,7 +34,7 @@ tiles:
 states:
   weather.home:
     state: partlycloudy
-    attributes: { friendly_name: Home, temperature: 4.2, temperature_unit: "°C" }
+    attributes: { friendly_name: Home }
   calendar.family:
     state: "on"
     attributes: { friendly_name: Family, message: Christmas market }
@@ -84,8 +84,17 @@ commands:
         - { datetime: "{now+5d}", condition: pouring, temperature: 7.3, templow: 3.9 }
 
 # The answer of OpenStreetMap's search for a tapped event's place (the fetch `where`), the same for every place: the map
-# in its details. The bench draws its six tiles itself; nothing is fetched from the internet.
+# in its details, from the tiles of preview/osm (© OpenStreetMap contributors, ODbL). Nothing is fetched from the
+# internet.
 answers:
   where: [{ lat: "53.5508610", lon: "9.9928977", display_name: "Rathausmarkt, Hamburg, Germany" }]
+
+pictures:
+  "https://tile.openstreetmap.org/16/34586/21180.png": preview/osm/16-34586-21180.png
+  "https://tile.openstreetmap.org/16/34587/21180.png": preview/osm/16-34587-21180.png
+  "https://tile.openstreetmap.org/16/34588/21180.png": preview/osm/16-34588-21180.png
+  "https://tile.openstreetmap.org/16/34586/21181.png": preview/osm/16-34586-21181.png
+  "https://tile.openstreetmap.org/16/34587/21181.png": preview/osm/16-34587-21181.png
+  "https://tile.openstreetmap.org/16/34588/21181.png": preview/osm/16-34588-21181.png
 
 time_zone: Europe/Berlin

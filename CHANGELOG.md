@@ -1,7 +1,13 @@
 # Changelog
 
-## 1.1.1 - 2026-12-29
-- The map in an event's details is one picture: its six tiles meet without rounded corners between them.
+## 1.2.0 - 2026-12-29
+- The weather is the forecast beside each event alone: the weather now in the tile's top right corner is gone, as a
+  weather tile of its own shows it better. **Show the weather** is **Beside the events** (the default) or **Off**; a
+  tile set to one of the choices of 1.1.0 shows the weather beside its events.
+- **Off** shows no weather, asks for none and keeps no room for it, with the weather entity still chosen.
+- The map in an event's details can be read: two tiles side by side across the details, about as large as
+  OpenStreetMap draws them (two rows where there is the height), with the place between a quarter and three quarters
+  of the width, and no rounded corners between them.
 - The picture on the Plugins page is made by Tessera's own tool, with the real firmware, from English examples with the
   weather in `preview.yaml`.
 

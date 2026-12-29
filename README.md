@@ -26,10 +26,9 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
    long (with two calendars or more, the name stands in its colour beside each event). Do the same for up to six
    more calendars.
 4. Optional: at the top of the inspector, set **Days ahead** (1 to 60, default 14) and choose a **Weather** entity.
-   The tile then shows the weather now (its sign and temperature) in its top right corner, and beside each event the
-   weather of its day (its sign and highest temperature) from the entity's daily forecast; **Show the weather** keeps
-   one of the two. Each tile has its own, and a change needs no build. Leave **Weather** empty to hide it: the tile
-   then shows no weather, asks for none and keeps no room for it.
+   The tile then shows beside each event the weather of its day (its sign and highest temperature) from the entity's
+   daily forecast. Each tile has its own, and a change needs no build. Set **Show the weather** to **Off**, or leave
+   **Weather** empty, to hide it: the tile then shows no weather, asks for none and keeps no room for it.
 5. Optional: **Show location**, **Show end time** and **Show map** (all on by default) are settings of the screen, for all its
    tiles of Upcoming Events: in the plugin's details on the screen's Plugins tab in Tessera, in Home Assistant, or on
    the screen's own settings page (hold the top bar, Settings, Plugins). A change needs no build.
@@ -47,7 +46,7 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
   name rather than an address) shows no map, and a screen without room or memory for pictures (the CYD) shows none.
 - The weather beside an event comes from the weather entity's daily forecast (`weather.get_forecasts`), asked with the
   events: as many days ahead as the weather service gives (often 5 to 10), the first 16 events of a tile. A weather
-  entity without a daily forecast shows the weather now only.
+  entity without a daily forecast shows none. The weather now is not shown: for that, use a weather tile of its own.
 - A place written on several lines (as a phone's calendar writes an address) is shown on one, its lines joined with
   commas.
 - Times are shown in the screen's time zone and in its clock format (24 hours or AM/PM, as the screen is set).

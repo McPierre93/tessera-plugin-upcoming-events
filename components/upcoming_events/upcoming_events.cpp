@@ -275,7 +275,9 @@ struct Detail {
 // The map of a place: 3 x 2 of OpenStreetMap's tiles at street level, the place in the middle one of the top row's
 // half, so a pin stands on it with the streets around.
 static constexpr int MAP_ZOOM = 16;
-static constexpr int MAP_COLS = 3, MAP_ROWS = 2;
+// The map: two tiles side by side across the card's width, so they stand about as large as they are and their words
+// can be read; two rows of them where the card has the height. A tile lies whole in the card, or it gets no picture.
+static constexpr int MAP_COLS = 2, MAP_ROWS = 2;
 static constexpr double PI_ = 3.14159265358979323846;
 
 // A place as a question to OpenStreetMap's search, in the letters the app lets a question have: an umlaut as its
@@ -342,7 +344,7 @@ class DetailPopup : public tessera::Popup {
     if (ui::pictures()) {
       for (auto &tile : tiles_) {
         tile = ui::picture(c.parent);
-        lv_obj_set_style_radius(tile, 0, 0);  // square, so the six tiles meet as one map
+        lv_obj_set_style_radius(tile, 0, 0);  // square, so the tiles meet as one map
         shown(tile, false);
       }
       pin_ = ui::label(c.parent, Font::ICON, theme::INK);
@@ -411,24 +413,27 @@ class DetailPopup : public tessera::Popup {
   void lay_out_map(int y, lv_color_t colour) {
     const bool found = tiles_[0] && !std::isnan(detail.lat) && !std::isnan(detail.lon);
     const int credit_h = ui::line_height(Font::BODY);
-    const int side = std::min(width_ / MAP_COLS, (height_ - y - credit_h) / MAP_ROWS);
-    const bool map = found && side >= ui::px(40);
+    const int room = height_ - y - credit_h;
+    const int side = std::min(width_ / MAP_COLS, room);
+    const int rows = room >= side * 2 ? 2 : 1;
+    const bool map = found && side >= ui::px(80);
     for (auto *tile : tiles_)
-      if (tile) shown(tile, map);
+      if (tile) shown(tile, false);
     if (pin_) shown(pin_, map);
     if (credit_) shown(credit_, map);
     if (!map) return;
 
-    // Where the place lies on the tiles of the zoom, in tiles: the first column the one left of it, the first row the
-    // one above when it lies in the upper half of its tile.
+    // Where the place lies on the tiles of the zoom, in tiles. Its own tile, and beside it the one nearer to it, so it
+    // stands between a quarter and three quarters of the width; with two rows, the nearer one above or below too.
     const double n = static_cast<double>(1 << MAP_ZOOM);
     const double lat = std::max(-85.0, std::min(85.0, detail.lat)) * PI_ / 180.0;
     const double fx = (detail.lon + 180.0) / 360.0 * n;
     const double fy = (1.0 - std::asinh(std::tan(lat)) / PI_) / 2.0 * n;
-    const long x0 = static_cast<long>(std::floor(fx)) - 1;
-    const long y0 = std::max(0L, std::min(static_cast<long>(n) - MAP_ROWS, static_cast<long>(std::floor(fy - 0.5))));
+    const long x0 = static_cast<long>(std::floor(fx)) - (fx - std::floor(fx) < 0.5 ? 1 : 0);
+    const long top = static_cast<long>(std::floor(fy)) - (rows == 2 && fy - std::floor(fy) < 0.5 ? 1 : 0);
+    const long y0 = std::max(0L, std::min(static_cast<long>(n) - rows, top));
     const int left = (width_ - side * MAP_COLS) / 2;
-    for (int row = 0; row < MAP_ROWS; ++row) {
+    for (int row = 0; row < rows; ++row) {
       for (int col = 0; col < MAP_COLS; ++col) {
         lv_obj_t *tile = tiles_[row * MAP_COLS + col];
         const long tx = ((x0 + col) % static_cast<long>(n) + static_cast<long>(n)) % static_cast<long>(n);
@@ -436,17 +441,18 @@ class DetailPopup : public tessera::Popup {
         snprintf(url, sizeof(url), "https://tile.openstreetmap.org/%d/%ld/%ld.png", MAP_ZOOM, tx, y0 + row);
         place(tile, left + col * side, y + row * side, side, side);
         ui::set_picture(tile, url, tessera::Fit::COVER);
+        shown(tile, true);
       }
     }
-    // The pin's point on the place, in the calendar's colour.
+    // The pin's point on the place, in the calendar's colour; kept on the map where the place lies near its edge.
     const int px = left + static_cast<int>((fx - x0) * side);
-    const int py = y + static_cast<int>((fy - y0) * side);
+    const int py = std::max(y, std::min(y + rows * side, y + static_cast<int>((fy - y0) * side)));
     const int pw = ui::text_width(ui::icon(PIN), Font::ICON);
     const int ph = ui::line_height(Font::ICON);
     lv_obj_set_style_text_color(pin_, colour, 0);
-    place(pin_, px - pw / 2, py - ph * 7 / 8, pw, ph);
+    place(pin_, px - pw / 2, std::max(y, py - ph * 7 / 8), pw, ph);
     ui::set_color(credit_, theme::SUBTLE);
-    place(credit_, left, y + side * MAP_ROWS, side * MAP_COLS, credit_h);
+    place(credit_, left, y + side * rows, side * MAP_COLS, credit_h);
   }
 
   static constexpr int ROWS = 3;  // when, where, what about
@@ -507,14 +513,15 @@ class AgendaTile : public tessera::Tile {
     // How far it looks ahead and what an event shows: options of the tile (a number may come as 14 or 14.0).
     const double days = c.options["days"] | 14.0;
     days_ = std::isnan(days) ? 14 : std::max(1, std::min(60, static_cast<int>(std::lround(days))));
-    // The weather now, from the entity chosen for it; none chosen: nothing of it is made, asked or drawn.
+    // The weather beside each event, from the daily forecast of the entity chosen for it; none chosen: nothing of it
+    // is made, asked or drawn.
     const char *weather = c.options["weather"] | "";
     weather_on_ = strncmp(weather, "weather.", 8) == 0 && strlen(weather) < sizeof(weather_entity_);
     if (weather_on_) snprintf(weather_entity_, sizeof(weather_entity_), "%s", weather);
-    // Where it shows: "both" (now in the top right corner, and each event's day beside it), "events" or "now".
-    const char *where = c.options["weather_show"] | "both";
-    weather_now_ = weather_on_ && strcmp(where, "events") != 0;
-    weather_days_ = weather_on_ && strcmp(where, "now") != 0;
+    // Shown beside the events, or "off": then as with no entity, nothing of it is made, asked or drawn. (1.1.0 had
+    // "both", "events" and "now", which all show it beside the events now.)
+    const char *where = c.options["weather_show"] | "events";
+    weather_days_ = weather_on_ && strcmp(where, "off") != 0;
     // The calendars of the tile: a place without one is left out, a calendar named twice counts once.
     static const Hue DEFAULTS[SLOTS] = {Hue::GREEN, Hue::BLUE,    Hue::PINK,   Hue::YELLOW,
                                         Hue::PURPLE, Hue::MAGENTA, Hue::ORANGE};
@@ -571,22 +578,14 @@ class AgendaTile : public tessera::Tile {
     shown(middle_, false);
     note_ = ui::label(c.parent, Font::BODY, theme::SUBTLE);
     shown(note_, false);
-    if (weather_on_) {
-      sky_ = ui::label(c.parent, Font::ICON_SMALL, theme::MUTED);
-      degrees_ = ui::label(c.parent, Font::BODY, theme::INK_SOFT);
-      lv_obj_set_style_text_align(degrees_, LV_TEXT_ALIGN_RIGHT, 0);
-      shown(sky_, false);
-      shown(degrees_, false);
-    }
 
     plugin_->join(this);
     dirty_ = true;
   }
 
-  // The chosen calendars, as the app sends them: their names in Home Assistant. And the weather, when one is chosen.
+  // The chosen calendars, as the app sends them: their names in Home Assistant.
   void on_state(JsonObjectConst data) override {
     JsonObjectConst entities = data["entities"];
-    if (weather_on_) take_weather(entities["weather"]);
     for (int i = 0; i < SLOTS; ++i) {
       char key[16];
       snprintf(key, sizeof(key), "cal_%d", i + 1);
@@ -643,8 +642,6 @@ class AgendaTile : public tessera::Tile {
     for (auto &head : heads_) ui::set_color(head, theme::MUTED);
     ui::set_color(middle_, theme::MUTED);
     ui::set_color(note_, theme::SUBTLE);
-    if (sky_) ui::set_color(sky_, theme::MUTED);
-    if (degrees_) ui::set_color(degrees_, theme::INK_SOFT);
     paint(tessera::epoch());  // the stripes, the times and the calendars' names take their colours there
   }
 
@@ -957,61 +954,6 @@ class AgendaTile : public tessera::Tile {
     return JsonObjectConst();
   }
 
-  // The weather entity as the app sends it: its condition and its temperature. Nothing while it has no value.
-  void take_weather(JsonObjectConst entity) {
-    const char *state = entity["state"] | "";
-    char sky[24];
-    snprintf(sky, sizeof(sky), "%s", state);
-    JsonVariantConst t = entity["attributes"]["temperature"];
-    double degrees = NAN;
-    if (t.is<double>()) degrees = t.as<double>();
-    else if (t.is<const char *>()) degrees = atof(t.as<const char *>());
-    if (strcmp(sky, sky_state_) != 0 || !(degrees == degrees_now_ || (std::isnan(degrees) && std::isnan(degrees_now_)))) {
-      snprintf(sky_state_, sizeof(sky_state_), "%s", sky);
-      degrees_now_ = degrees;
-      dirty_ = true;
-    }
-  }
-
-  // The weather in the tile's top right corner: its sign and its temperature, laid out from the right edge. Returns the
-  // width it takes, 0 when there is nothing to show (no entity chosen, or no value yet).
-  int place_weather(int line_y, int line_h) {
-    if (!weather_on_) return 0;
-    if (!weather_now_) {
-      shown(sky_, false);
-      shown(degrees_, false);
-      return 0;
-    }
-    const uint32_t code = weather_icon(sky_state_);
-    const std::string sign = code ? ui::icon(code) : "";
-    const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
-    std::string temp;
-    if (!std::isnan(degrees_now_)) temp = degrees_text(degrees_now_);
-    if (!has_sign && temp.empty()) {
-      shown(sky_, false);
-      shown(degrees_, false);
-      return 0;
-    }
-    const int edge = ui::px(4);
-    int x = width_ - edge;
-    if (!temp.empty()) {
-      const int w = ui::text_width(temp, Font::BODY) + ui::px(2);
-      const int h = ui::line_height(Font::BODY);
-      x -= w;
-      ui::set_text(degrees_, temp);
-      place(degrees_, x, line_y + (line_h - h) / 2, w, h);
-    }
-    shown(degrees_, !temp.empty());
-    if (has_sign) {
-      const int w = ui::text_width(sign, Font::ICON_SMALL);
-      const int h = ui::line_height(Font::ICON_SMALL);
-      x -= w + (temp.empty() ? 0 : ui::px(ui::large() ? 6 : 4));
-      ui::set_text(sky_, sign);
-      place(sky_, x, line_y + (line_h - h) / 2, w, h);
-    }
-    shown(sky_, has_sign);
-    return width_ - x;
-  }
 
   // ---- Painting ----
 
@@ -1094,10 +1036,8 @@ class AgendaTile : public tessera::Tile {
 
     int used_rows = 0, used_heads = 0;
     hits_count_ = 0;
-    // The weather on the first line, at the right. With it a heading line takes the height of its sign.
-    const int head_line = weather_on_ && weather_now_ ? std::max(ui::line_height(Font::BODY), ui::line_height(Font::ICON_SMALL))
-                                      : ui::line_height(Font::BODY);
-    const int weather_w = place_weather(0, head_line);
+    const int head_line = ui::line_height(Font::BODY);
+    const int weather_w = 0;  // nothing stands at the right of the first line
     if (!message.empty()) {
       // A word in the middle, and under it that the list is not up to date.
       const int h = ui::line_height(Font::BODY_LARGE);
@@ -1383,14 +1323,11 @@ class AgendaTile : public tessera::Tile {
   lv_obj_t *middle_{}, *note_{};
 
   // The weather, when an entity is chosen for it: its condition and temperature, and the two parts that show them.
-  bool weather_on_ = false, weather_now_ = true, weather_days_ = true;
+  bool weather_on_ = false, weather_days_ = false;
   char weather_entity_[96] = {};
   Forecast forecast_[MAX_FORECAST];
   int forecast_count_ = 0;
   uint32_t forecast_asked_ = 0;
-  char sky_state_[24] = {};
-  double degrees_now_ = NAN;
-  lv_obj_t *sky_{}, *degrees_{};
 };
 
 // ---- The plugin ----
