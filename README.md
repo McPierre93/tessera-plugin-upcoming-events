@@ -52,6 +52,9 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 
 ## Privacy
 
+The label Cloud in the Tessera app comes from the map alone: the plugin works fully without it, and with **Show map**
+off nothing leaves your home.
+
 The events, the calendars and the weather stay in your home: the plugin asks Home Assistant for them through the
 Tessera app.
 
