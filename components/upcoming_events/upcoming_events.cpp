@@ -1136,7 +1136,9 @@ class AgendaTile : public tessera::Tile {
     const int pinned_h = std::max(meta_h, pin_h);
     // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line,
     // unless the screen's setting hides the names.
-    const bool names = calendars_ > 1 && show_names_;
+    bool names = calendars_ > 1 && show_names_;
+    // Without day headings, on a tile too low for one with an event under it (a single cell of a small screen).
+    bool bare = false;
 
     // A wide tile (a large one on a 10-inch screen, the whole page) may put the list in columns, read from left to
     // right, each wide enough for a time and a title beside it: as many as it needs, so a short list keeps the whole
@@ -1179,7 +1181,7 @@ class AgendaTile : public tessera::Tile {
         const Event &e = events_[order[i]];
         const Words &w = words[i];
         const int x0 = col * (col_w + gutter);
-        const bool new_day = w.day != day;
+        const bool new_day = !bare && w.day != day;
         const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
         // The calendar's name stands at the right end of the line, the title takes the rest: beside the title, or
         // on a narrow tile beside the time above it. The name takes at most a third of the line.
@@ -1254,7 +1256,7 @@ class AgendaTile : public tessera::Tile {
             at(row.title, x0 + inset + column, y + (line_h - title_h) / 2, title_w, title_h * title_lines);
             if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
           } else {
-            at(row.time, x0 + inset, y, line_w - who_gap, time_h);
+            at(row.time, x0 + inset, y, line_w - who_gap - (bare ? note_room : 0), time_h);
             at(row.title, x0 + inset, y + time_h, title_w, title_h * title_lines);
             if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
           }
@@ -1313,6 +1315,17 @@ class AgendaTile : public tessera::Tile {
       }
       return f;
     };
+
+    // Not even the first event under its heading: the events alone, with their day in place of the end and the name.
+    if (n && !run(max_cols, true).placed) {
+      bare = true;
+      names = false;
+      for (int i = 0; i < n; ++i) {
+        const Event &e = events_[order[i]];
+        if (words[i].day == today_) continue;
+        words[i].time = day_name(words[i].day) + (e.all_day ? "" : " " + tessera::clock_text(e.start));
+      }
+    }
 
     // The fewest columns that hold every event with its place; else as many as the tile takes.
     int cols = max_cols;

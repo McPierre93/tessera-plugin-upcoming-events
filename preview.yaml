@@ -30,6 +30,10 @@ tiles:
   - tile: agenda
     name: No calendar
     sizes: [1x1]
+  - tile: agenda
+    name: Later
+    options: { cal_1: calendar.later }
+    sizes: [1x1]
 
 states:
   weather.home:
@@ -44,6 +48,9 @@ states:
   calendar.school:
     state: "off"
     attributes: { friendly_name: School }
+  calendar.later:
+    state: "off"
+    attributes: { friendly_name: Later }
   calendar.empty:
     state: "off"
     attributes: { friendly_name: Empty }
@@ -72,6 +79,10 @@ commands:
         - { start: "2027-01-05", end: "2027-01-06", summary: Bin collection }
     calendar.empty:
       events: []
+    calendar.later:
+      events:
+        # Nothing today: a single cell of a small screen, too low for a day heading, says the day beside the time.
+        - { start: "{now+3d}", end: "{now+73h}", summary: Dentist, location: Hamburg }
   # The daily forecast, one entry a day: its sign and highest temperature stand beside each event of that day.
   "call_service:weather.get_forecasts":
     weather.home:

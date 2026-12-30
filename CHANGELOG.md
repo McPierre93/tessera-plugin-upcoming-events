@@ -5,6 +5,7 @@
   the Tessera editor, beside English and German. A screen takes its language with the update.
 - The day headings are in capitals in every one of these languages.
 - The page Read me is in German too.
+- A single cell on a small screen (2.8 inches) shows the next event, with its day beside the time, where it was empty.
 
 ## 1.3.0 - 2026-12-30
 - Three more settings of the screen, for all its tiles: **Show weather**, **Show calendar names** and **Show all-day
