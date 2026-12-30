@@ -10,6 +10,8 @@
     "now": "ora",
     "until": "fino a {date}",
     "none": "Nessun evento",
+    "none_day": "Nessun evento nelle prossime 24 ore",
+    "none_days": "Nessun evento nel prossimo giorno | Nessun evento nei prossimi {n} giorni",
     "choose": "Scegli calendario",
     "loading": "Carico gli eventi",
     "failed": "Nessuna connessione",

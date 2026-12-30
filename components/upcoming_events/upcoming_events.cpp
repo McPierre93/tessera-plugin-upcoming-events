@@ -17,6 +17,7 @@ static constexpr int SLOTS = 7;          // places for a calendar on a tile (the
 static constexpr int MAX_ROWS = 20;      // events drawn at most (the manifest's memory counts these)
 static constexpr int MAX_HEADS = 10;     // day headings drawn at most (a day goes on at the top of the next column)
 static constexpr int MAX_COLS = 3;       // columns of a wide tile
+static constexpr int MESSAGE_LINES = 3;  // lines of the words in the middle of a tile without events
 static constexpr int MAX_KEPT = 64;      // events kept of one answer
 static constexpr uint32_t PIN = 0xF034E; // mdi:map-marker, of Tessera's icon set: the sign before an event's place
 static constexpr uint32_t CLOCK = 0xF0150;  // mdi:clock-outline: when, in an event's details
@@ -587,7 +588,7 @@ class AgendaTile : public tessera::Tile {
       head = ui::label(c.parent, Font::BODY, theme::MUTED);
       shown(head, false);
     }
-    middle_ = ui::label(c.parent, Font::BODY_LARGE, theme::MUTED);
+    middle_ = ui::text(c.parent, Font::BODY_LARGE, theme::MUTED);
     lv_obj_set_style_text_align(middle_, LV_TEXT_ALIGN_CENTER, 0);
     shown(middle_, false);
     note_ = ui::label(c.parent, Font::BODY, theme::SUBTLE);
@@ -1043,11 +1044,21 @@ class AgendaTile : public tessera::Tile {
     return until;
   }
 
+  // What a tile without events says: none in the days it looks ahead ("Keine Termine in den nächsten 7 Tagen"), or
+  // just that there are none, where that does not fit whole.
+  std::string nothing_ahead(int note_h) const {
+    const std::string whole = days_ == 1 ? std::string(word("none_day")) : tessera::format(word("none_days"), days_);
+    const int lines = lines_of(whole, Font::BODY_LARGE, width_, MESSAGE_LINES + 1);
+    const int room = height_ - (stale_ ? note_h : 0);
+    return lines <= MESSAGE_LINES && lines * ui::line_height(Font::BODY_LARGE) <= room ? whole : word("none");
+  }
+
   void paint(uint32_t now) {
     // The signs, where the screen's font has them.
     dash_ = ui::covers("\u2013", Font::BODY_LARGE) ? "\u2013" : "-";
     dot_ = ui::covers("\u00B7", Font::BODY) ? " \u00B7 " : ", ";
 
+    const int note_h = ui::line_height(Font::BODY);
     std::string message;
     if (!calendars_) message = word("choose");
     else if (!now) message = word("loading");
@@ -1063,11 +1074,10 @@ class AgendaTile : public tessera::Tile {
         const bool over = e.all_day ? e.last_day < today_ : (e.end > e.start ? e.end <= now : e.start < now);
         if (!over && (show_all_day_ || !e.all_day)) shown_events[count++] = i;
       }
-      if (!count) message = word("none");
+      if (!count) message = nothing_ahead(note_h);
     }
 
     const int gap = ui::px(ui::large() ? 6 : 4);
-    const int note_h = ui::line_height(Font::BODY);
     const std::string note = stale_ && have_list_ ? word("stale") : "";
     const int note_w = note.empty() ? 0 : std::min(width_ / 2, ui::text_width(note, Font::BODY) + ui::px(2));
 
@@ -1077,7 +1087,7 @@ class AgendaTile : public tessera::Tile {
     const int weather_w = 0;  // nothing stands at the right of the first line
     if (!message.empty()) {
       // A word in the middle, and under it that the list is not up to date.
-      const int h = ui::line_height(Font::BODY_LARGE);
+      const int h = ui::line_height(Font::BODY_LARGE) * std::max(1, lines_of(message, Font::BODY_LARGE, width_, MESSAGE_LINES));
       const int total = h + (note.empty() ? 0 : note_h);
       ui::set_text(middle_, message);
       place(middle_, 0, std::max(0, (height_ - total) / 2), width_, h);

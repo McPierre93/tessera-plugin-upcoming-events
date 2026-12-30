@@ -8,6 +8,8 @@
     "now": "now",
     "until": "until {date}",
     "none": "No events",
+    "none_day": "No events in the next 24 hours",
+    "none_days": "No events in the next {n} day | No events in the next {n} days",
     "choose": "Choose a calendar",
     "loading": "Loading events",
     "failed": "No connection",

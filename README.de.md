@@ -10,6 +10,8 @@ Streifen in der Farbe seines Kalenders.
 - Ein laufender Termin zeigt "jetzt" auf einem zart gefärbten Grund, ein ganztägiger "ganztägig". Ein Termin über
   mehrere Tage zeigt "bis Mi, 23.12." und steht unter Heute, solange er läuft.
 - Was nicht passt, wird weggelassen; gescrollt wird nicht.
+- Gibt es keine Termine, steht dort, wie weit die Kachel geschaut hat: "Keine Termine in den nächsten 14 Tagen", mit deiner
+  Einstellung bei **Tage voraus**.
 - Ist Home Assistant nicht erreichbar, behält die Kachel ihre letzte Liste und zeigt oben in der Ecke "nicht aktuell".
 
 ![Vom nächsten Termin auf einer Zelle bis zur langen Liste auf einer ganzen Seite](images/every-size.png)

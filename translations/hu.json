@@ -10,6 +10,8 @@
     "now": "most",
     "until": "eddig: {date}",
     "none": "Nincs esemény",
+    "none_day": "Nincs esemény a következő 24 órában",
+    "none_days": "Nincs esemény a következő napon | Nincs esemény a következő {n} napban",
     "choose": "Válassz naptárat",
     "loading": "Betöltés",
     "failed": "Nincs kapcsolat",

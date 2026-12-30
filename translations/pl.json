@@ -10,6 +10,8 @@
     "now": "teraz",
     "until": "do {date}",
     "none": "Brak wydarzeń",
+    "none_day": "Brak wydarzeń w ciągu najbliższych 24 godzin",
+    "none_days": "Brak wydarzeń w ciągu najbliższego dnia | Brak wydarzeń w ciągu najbliższych {n} dni | Brak wydarzeń w ciągu najbliższych {n} dni",
     "choose": "Wybierz kalendarz",
     "loading": "Wczytywanie",
     "failed": "Brak połączenia",

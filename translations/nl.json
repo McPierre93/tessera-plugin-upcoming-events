@@ -10,6 +10,8 @@
     "now": "nu",
     "until": "t/m {date}",
     "none": "Geen afspraken",
+    "none_day": "Geen afspraken in de komende 24 uur",
+    "none_days": "Geen afspraken in de komende {n} dag | Geen afspraken in de komende {n} dagen",
     "choose": "Kies een agenda",
     "loading": "Afspraken laden",
     "failed": "Geen verbinding",

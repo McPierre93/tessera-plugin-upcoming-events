@@ -9,6 +9,7 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
 - An event that runs now says "now" on a soft ground; a whole-day event says "all day"; an event of several days says
   "until Wed 23 Dec", and stands under Today while it runs.
 - What does not fit is left out; there is no scrolling.
+- Without events it says how far it looked: "No events in the next 14 days", with the **Days ahead** you set.
 - When Home Assistant cannot be asked, the tile keeps its last list and says "not up to date" in its top corner.
 
 ![From the next event on a single cell to a long list on a whole page](images/every-size.png)

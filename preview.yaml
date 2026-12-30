@@ -25,8 +25,8 @@ tiles:
     sizes: [2x2]
   - tile: agenda
     name: Empty calendar
-    options: { cal_1: calendar.empty }
-    sizes: [2x1]
+    options: { cal_1: calendar.empty, days: 7 }
+    sizes: [1x1, 2x1]
   - tile: agenda
     name: No calendar
     sizes: [1x1]

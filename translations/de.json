@@ -8,6 +8,8 @@
     "now": "jetzt",
     "until": "bis {date}",
     "none": "Keine Termine",
+    "none_day": "Keine Termine in den nächsten 24 Stunden",
+    "none_days": "Keine Termine im nächsten Tag | Keine Termine in den nächsten {n} Tagen",
     "choose": "Kalender wählen",
     "loading": "Termine laden",
     "failed": "Keine Verbindung",

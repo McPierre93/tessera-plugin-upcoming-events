@@ -5,6 +5,8 @@
   the Tessera editor, beside English and German. A screen takes its language with the update.
 - The day headings are in capitals in every one of these languages.
 - The page Read me is in German too.
+- A tile without events says how far it looked: "No events in the next 7 days", with the days set as **Days ahead**. Where
+  that does not fit, it says "No events" as before.
 - A single cell on a small screen (2.8 inches) shows the next event, with its day beside the time, where it was empty.
 
 ## 1.3.0 - 2026-12-30

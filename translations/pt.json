@@ -10,6 +10,8 @@
     "now": "agora",
     "until": "até {date}",
     "none": "Sem eventos",
+    "none_day": "Sem eventos nas próximas 24 horas",
+    "none_days": "Sem eventos no próximo dia | Sem eventos nos próximos {n} dias",
     "choose": "Sem calendário",
     "loading": "A carregar eventos",
     "failed": "Sem ligação",
