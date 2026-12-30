@@ -1026,18 +1026,17 @@ class AgendaTile : public tessera::Tile {
   }
 
   // The second line in `room`, the pin's width `pin` included: the place and until when it goes on, else the place
-  // without what follows its first comma ("Rathausmarkt" of "Rathausmarkt, Hamburg"), else until when alone, so a date
-  // is never cut. The details of the event hold the whole place. `pinned`: it starts with the place.
+  // without its last parts, from comma to comma ("Rathausmarkt" of "Rathausmarkt, Hamburg"), else until when alone, so a
+  // date is never cut. The details of the event hold the whole place. `pinned`: it starts with the place.
   std::string second_line(const std::string &where, const std::string &until, int room, int pin, bool &pinned) const {
     pinned = !where.empty();
     if (!pinned) return until;
     const std::string tail = until.empty() ? "" : dot_ + until;
     const std::string whole = where + tail;
     if (pin + ui::text_width(whole, Font::BODY) <= room) return whole;
-    const size_t comma = where.find(',');
-    if (comma != std::string::npos && comma > 0) {
-      const std::string first = where.substr(0, comma) + tail;
-      if (pin + ui::text_width(first, Font::BODY) <= room) return first;
+    for (size_t comma = where.rfind(','); comma != std::string::npos && comma > 0; comma = where.rfind(',', comma - 1)) {
+      const std::string shorter = where.substr(0, comma) + tail;
+      if (pin + ui::text_width(shorter, Font::BODY) <= room) return shorter;
     }
     if (until.empty()) return whole;
     pinned = false;
@@ -1160,6 +1159,17 @@ class AgendaTile : public tessera::Tile {
     const int stripe_w = std::max(3, ui::px(4));
     const int inset = stripe_w + ui::px(ui::large() ? 10 : 6);
 
+    // The room the weather takes at the right of a second line, the widest of the days the forecast has.
+    int sky_room = 0;
+    if (weather_days_ && show_sky_) {
+      const int sign_w = ui::text_width(ui::icon(PIN), Font::ICON_SMALL) + ui::px(ui::large() ? 4 : 2);
+      sky_room = sign_w + ui::text_width("0\u00B0", Font::BODY) + ui::px(2);
+      for (const Forecast &f : forecast_) {
+        if (f.day >= today_ && !std::isnan(f.high))
+          sky_room = std::max(sky_room, sign_w + ui::text_width(degrees_text(f.high), Font::BODY) + ui::px(2));
+      }
+    }
+
     // The events whose title takes two lines, chosen below; and those whose title is too long for one, as `run` finds.
     bool wrap[MAX_ROWS] = {}, tight[MAX_ROWS] = {};
 
@@ -1184,6 +1194,17 @@ class AgendaTile : public tessera::Tile {
       const int time_h = ui::line_height(time_font);
       const int line_h = side ? std::max(time_h, title_h) : time_h + title_h;
       const int note_room = std::min(note_w, col_w / 2);
+      // The calendars' names and the weather stand in one column at the right, as wide as the widest of them on the tile:
+      // every title and place ends before it, also where an event has no weather yet, so the list keeps one edge.
+      const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
+      const int side_gap = ui::px(ui::large() ? 12 : 8);
+      int names_w = 0;
+      for (int i = 0; names && i < n; ++i)
+        names_w = std::max(names_w, ui::text_width(slot_name(events_[order[i]].slot), Font::BODY) + ui::px(2));
+      names_w = std::min(names_w, line_w / 3);
+      // With the title under the time, the name is on the line of the time: only the weather's width counts below it.
+      const int edge = std::max(side ? names_w : 0, sky_room);
+      const int title_w = edge ? line_w - edge - side_gap : line_w;
 
       int rows = 0, heads = 0, y = 0, col = 0;
       int32_t day = INT32_MIN;
@@ -1195,11 +1216,9 @@ class AgendaTile : public tessera::Tile {
         const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
         // The calendar's name stands at the right end of the line, the title takes the rest: beside the title, or
         // on a narrow tile beside the time above it. The name takes at most a third of the line.
-        const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
         const std::string who = names ? slot_name(e.slot) : "";
         const int who_w = names ? std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3) : 0;
-        const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
-        const int title_w = side ? line_w - who_gap : line_w;
+        const int who_gap = who_w ? who_w + side_gap : 0;
         tight[i] = ui::text_width(e.title, Font::TITLE) > title_w;
         const int first_h = line_h + (wrap[i] ? title_h : 0);  // the time and the title, above the second line
         const bool second = !w.where.empty() || !w.until.empty() || w.sky;
@@ -1299,14 +1318,16 @@ class AgendaTile : public tessera::Tile {
             }
             shown(row.degrees, !temp.empty());
             shown(row.sky, has_sign);
-            if (!temp.empty() || has_sign) sky_w = x0 + col_w - ui::px(4) - x + ui::px(ui::large() ? 12 : 8);
+            if (!temp.empty() || has_sign) sky_w = x0 + col_w - ui::px(4) - x + side_gap;
           }
           if (meta) {
             const int mx = x0 + inset + column;
             const int mh = row_h - first_h;
-            const int room = std::max(0, col_w - inset - column - ui::px(4) - sky_w);
+            int room = std::max(0, line_w - (edge ? std::max(sky_w, edge + side_gap) : sky_w));
             const int pin_room = pin_w + ui::px(ui::large() ? 6 : 4);
             ui::set_text(row.meta, second_line(w.where, w.until, room, pin_room, pin));
+            // A date is never cut: until when it goes on may stand in the free part of that column.
+            if (!pin && ui::text_width(w.until, Font::BODY) > room) room = std::max(0, line_w - sky_w);
             const int indent = pin ? pin_room : 0;
             if (pin) at(row.pin, mx, y + first_h + (mh - pin_h) / 2, pin_w, pin_h);
             at(row.meta, mx + indent, y + first_h + (mh - meta_h) / 2, room - indent, meta_h);

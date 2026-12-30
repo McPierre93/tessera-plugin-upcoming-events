@@ -72,6 +72,8 @@ commands:
         - { start: "{now+1h}", end: "{now+2h}", summary: Team meeting }
         - { start: "{now+26h}", end: "{now+27h}", summary: Project review, location: Room 2.14 }
         - { start: "{now+5d}", end: "{now+121h}", summary: Quarterly report }
+        # A long address on a day the forecast does not have: it ends before the column of the names and the weather.
+        - { start: "{now+7d}", end: "{now+170h}", summary: Yearly meeting, location: "12 Harbour Street, Altona, Hamburg, Germany" }
     calendar.school:
       events:
         # Whole days: a holiday running for weeks, and single days.

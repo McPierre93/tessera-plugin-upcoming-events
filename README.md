@@ -14,6 +14,8 @@ calendar.
 - An event that runs now says "now" on a soft ground; a whole-day event says "all day"; an event of several days says
   "until Wed 23 Dec", and stands under Today while it runs.
 - What does not fit is left out; there is no scrolling.
+- The calendars' names and the weather have a column of their own at the right; titles and places end before it. A long
+  title takes two lines where the tile has the height, a long place loses its last parts, from comma to comma.
 - Without events it says how far it looked: "No events in the next 14 days", with the **Days ahead** you set.
 - When Home Assistant cannot be asked, the tile keeps its last list and says "not up to date" in its top corner.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2 - 2026-12-30
+- The calendars' names and the weather have a column of their own at the right of a tile. Titles and places end before it,
+  also on days the forecast does not have yet, so the list keeps one tidy edge.
+- A place too long for its line loses only its last parts, from comma to comma ("Harbour Street 12, Hamburg" for
+  "Harbour Street 12, Hamburg, Germany"), not everything after the first.
+
 ## 1.3.1 - 2026-12-30
 - The plugin speaks Dutch, French, Spanish, Italian, Polish, Portuguese, Hungarian and Russian too, on the screen and in
   the Tessera editor, beside English and German. A screen takes its language with the update.

@@ -52,8 +52,9 @@ Streifen in der Farbe seines Kalenders.
 - Tippe auf einen Termin für seine Details: ein Fenster mit Kalender, ganzem Titel, Zeit, Ort und Beschreibung. Die
   Beschreibung wird erst in diesem Moment abgefragt, nur für diesen Termin, und erscheint kurz danach (ihre ersten
   48 Bytes, denn so kommen die Antworten von Home Assistant auf dem Display an).
-- Ein langer Titel bekommt zwei Zeilen, wenn auf der Kachel Platz ist. Ein Ort, der nicht in seine Zeile passt, wird am
-  ersten Komma gekürzt.
+- Ein langer Titel bekommt zwei Zeilen, wenn auf der Kachel Platz ist. Ein Ort, der nicht in seine Zeile passt,
+  verliert seine letzten Teile, von Komma zu Komma. Kalendernamen und Wetter haben rechts ihre eigene Spalte, Titel und
+  Orte enden davor.
 - Ist **Karte anzeigen** an, zeigen die Details eines Termins mit Ort auch eine kleine Karte der Umgebung mit einer
   Stecknadel. Die Suche von OpenStreetMap findet den Ort, ihre Kartenbilder zeichnen ihn. Kennt sie den Ort nicht (etwa
   einen Namen statt einer Adresse), erscheint keine Karte, ebenso auf Displays ohne Platz oder Speicher für Bilder (dem
