@@ -1,6 +1,7 @@
 {
   "_meta": { "name": "Deutsch" },
   "screen": {
+    "name": "Upcoming Events",
     "today": "Heute",
     "tomorrow": "Morgen",
     "all_day": "ganztägig",
@@ -17,7 +18,10 @@
     "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Okt", "mon_11": "Nov", "mon_12": "Dez",
     "setting_location": "Ort anzeigen",
     "setting_end": "Endzeit anzeigen",
-    "setting_map": "Karte anzeigen"
+    "setting_map": "Karte anzeigen",
+    "setting_weather": "Wetter anzeigen",
+    "setting_names": "Kalendernamen anzeigen",
+    "setting_all_day": "Ganztägige Termine anzeigen"
   },
   "app": {
     "name": "Upcoming Events",
@@ -46,6 +50,12 @@
     "setting_end": "Endzeit anzeigen",
     "setting_end_hint": "14:00-15:30 statt 14:00, auf jeder Kachel dieses Displays.",
     "setting_map": "Karte anzeigen",
-    "setting_map_hint": "Eine kleine Karte in den Details eines angetippten Termins. Der Ort geht dafür an OpenStreetMap."
+    "setting_map_hint": "Eine kleine Karte in den Details eines angetippten Termins. Der Ort geht dafür an OpenStreetMap.",
+    "setting_weather": "Wetter anzeigen",
+    "setting_weather_hint": "Das Wetter des Tages neben jedem Termin, auf jeder Kachel mit einem Wetter.",
+    "setting_names": "Kalendernamen anzeigen",
+    "setting_names_hint": "Wem ein Termin gehört, farbig neben ihm, auf Kacheln mit mehreren Kalendern.",
+    "setting_all_day": "Ganztägige Termine anzeigen",
+    "setting_all_day_hint": "Feiertage, Ferien, Geburtstage: Termine ohne Uhrzeit, auf jeder Kachel dieses Displays."
   }
 }

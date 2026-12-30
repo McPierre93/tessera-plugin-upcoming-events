@@ -609,6 +609,15 @@ class AgendaTile : public tessera::Tile {
       show_end_ = end;
       dirty_ = true;
     }
+    const bool names = plugin_->show_names(), all_day = plugin_->show_all_day(), sky = plugin_->show_weather();
+    if (names != show_names_ || all_day != show_all_day_ || sky != show_sky_) {
+      // The weather back on: its forecast was not asked for meanwhile, so ask now, unless the events' ask brings it.
+      if (sky && !show_sky_ && weather_days_ && calendars_ && epoch < next_ask_) ask_forecast();
+      show_names_ = names;
+      show_all_day_ = all_day;
+      show_sky_ = sky;
+      dirty_ = true;
+    }
     // A new day: ask again shortly after midnight, and the headings move.
     const int32_t today = local_day(epoch);
     if (today != today_) {
@@ -827,7 +836,7 @@ class AgendaTile : public tessera::Tile {
     asked_ = tessera::send(plugin_, request.as<JsonObjectConst>());
     asked_at_ = now;
     if (!asked_) failed(now);  // no app, or not connected: keep what we have
-    if (weather_days_) ask_forecast();
+    if (weather_days_ && show_sky_) ask_forecast();
   }
 
   // Ask Home Assistant for the weather entity's daily forecast, with the events: the weather beside each of them.
@@ -1024,7 +1033,7 @@ class AgendaTile : public tessera::Tile {
         const Event &e = events_[i];
         // Over: a whole day before today, a time whose end has passed (one without a length once it began).
         const bool over = e.all_day ? e.last_day < today_ : (e.end > e.start ? e.end <= now : e.start < now);
-        if (!over) shown_events[count++] = i;
+        if (!over && (show_all_day_ || !e.all_day)) shown_events[count++] = i;
       }
       if (!count) message = word("none");
     }
@@ -1083,7 +1092,7 @@ class AgendaTile : public tessera::Tile {
       const Event &e = events_[order[i]];
       words[i].day = std::max(e.first_day, today_);
       words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running, words[i].pinned);
-      words[i].sky = weather_days_ ? forecast_of(words[i].day) : nullptr;
+      words[i].sky = weather_days_ && show_sky_ ? forecast_of(words[i].day) : nullptr;
     }
 
     // A heading's line: the words' height, or with the weather shown the height of its sign. The weather stands at the
@@ -1097,8 +1106,9 @@ class AgendaTile : public tessera::Tile {
     const int pin_h = ui::line_height(Font::ICON_SMALL);
     const int pin_w = ui::text_width(ui::icon(PIN), Font::ICON_SMALL);
     const int pinned_h = std::max(meta_h, pin_h);
-    // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line.
-    const bool names = calendars_ > 1;
+    // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line,
+    // unless the screen's setting hides the names.
+    const bool names = calendars_ > 1 && show_names_;
 
     // A wide tile (a large one on a 10-inch screen, the whole page) may put the list in columns, read from left to
     // right, each wide enough for a time and a title beside it: as many as it needs, so a short list keeps the whole
@@ -1305,6 +1315,7 @@ class AgendaTile : public tessera::Tile {
   // The tile's options, and what the paint depends on.
   int days_ = 14;
   bool show_place_ = true, show_end_ = true, dirty_ = true;
+  bool show_names_ = true, show_all_day_ = true, show_sky_ = true;
   int32_t today_ = 0;
   uint32_t minute_ = 0;
   const char *dash_ = "-", *dot_ = ", ";  // short signs, chosen again at every paint
@@ -1340,18 +1351,19 @@ void UpcomingEvents::leave(AgendaTile *tile) { tiles_.erase(std::remove(tiles_.b
 
 bool UpcomingEvents::settings(tessera::SettingsPage &page) {
   page.icon = "\U000F00ED";  // calendar
-  page.toggle(text("setting_location"), [this]() { return show_location(); },
-              [this](bool on) {
-                if (show_location_) on ? show_location_->turn_on() : show_location_->turn_off();
-              });
-  page.toggle(text("setting_end"), [this]() { return show_end(); },
-              [this](bool on) {
-                if (show_end_) on ? show_end_->turn_on() : show_end_->turn_off();
-              });
-  page.toggle(text("setting_map"), [this]() { return show_map(); },
-              [this](bool on) {
-                if (show_map_) on ? show_map_->turn_on() : show_map_->turn_off();
-              });
+  // A row for each switch, on while the switch is missing (as the settings above read it).
+  auto row = [&](const char *label, switch_::Switch *s) {
+    page.toggle(text(label), [s]() { return !s || s->state; },
+                [s](bool on) {
+                  if (s) on ? s->turn_on() : s->turn_off();
+                });
+  };
+  row("setting_location", show_location_);
+  row("setting_end", show_end_);
+  row("setting_weather", show_weather_);
+  row("setting_names", show_names_);
+  row("setting_all_day", show_all_day_);
+  row("setting_map", show_map_);
   return true;
 }
 

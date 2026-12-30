@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 - 2026-12-30
+- Three more settings of the screen, for all its tiles: **Show weather**, **Show calendar names** and **Show all-day
+  events**. Like the three there were, they are switches on the screen itself (hold the top bar, Settings, Plugins), in
+  the plugin's details in Tessera and in Home Assistant, and take effect at once. All start on, so nothing changes until
+  you turn one off. The update builds the screen once.
+- With **Show weather** off, the tiles ask Home Assistant for no forecast.
+- The screen's settings call the plugin **Upcoming Events** instead of `upcoming_events`.
+
 ## 1.2.0 - 2026-12-29
 - The weather is the forecast beside each event alone: the weather now in the tile's top right corner is gone, as a
   weather tile of its own shows it better. **Show the weather** is **Beside the events** (the default) or **Off**; a

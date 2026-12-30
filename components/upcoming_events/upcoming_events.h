@@ -8,7 +8,7 @@ namespace esphome::upcoming_events {
 
 class AgendaTile;
 
-// The plugin: the tile "agenda" and three settings rows. It hands each tile the answer to its own question.
+// The plugin: the tile "agenda" and six settings rows. It hands each tile the answer to its own question.
 class UpcomingEvents : public Component, public tessera::Plugin {
  public:
   void setup() override;
@@ -19,17 +19,23 @@ class UpcomingEvents : public Component, public tessera::Plugin {
   void set_show_location(switch_::Switch *s) { show_location_ = s; }
   void set_show_end(switch_::Switch *s) { show_end_ = s; }
   void set_show_map(switch_::Switch *s) { show_map_ = s; }
+  void set_show_weather(switch_::Switch *s) { show_weather_ = s; }
+  void set_show_names(switch_::Switch *s) { show_names_ = s; }
+  void set_show_all_day(switch_::Switch *s) { show_all_day_ = s; }
   // The settings, on while a switch is missing.
   bool show_location() const { return !show_location_ || show_location_->state; }
   bool show_end() const { return !show_end_ || show_end_->state; }
   bool show_map() const { return !show_map_ || show_map_->state; }
+  bool show_weather() const { return !show_weather_ || show_weather_->state; }
+  bool show_names() const { return !show_names_ || show_names_->state; }
+  bool show_all_day() const { return !show_all_day_ || show_all_day_->state; }
 
   // The tiles on the glass, so an answer reaches the one that asked.
   void join(AgendaTile *tile);
   void leave(AgendaTile *tile);
 
  protected:
-  switch_::Switch *show_location_{}, *show_end_{}, *show_map_{};
+  switch_::Switch *show_location_{}, *show_end_{}, *show_map_{}, *show_weather_{}, *show_names_{}, *show_all_day_{};
   std::vector<AgendaTile *> tiles_;  // a few pointers, kept as long as the plugin
 };
 

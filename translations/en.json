@@ -1,6 +1,7 @@
 {
   "_meta": { "name": "English" },
   "screen": {
+    "name": "Upcoming Events",
     "today": "Today",
     "tomorrow": "Tomorrow",
     "all_day": "all day",
@@ -17,7 +18,10 @@
     "mon_7": "Jul", "mon_8": "Aug", "mon_9": "Sep", "mon_10": "Oct", "mon_11": "Nov", "mon_12": "Dec",
     "setting_location": "Show location",
     "setting_end": "Show end time",
-    "setting_map": "Show map"
+    "setting_map": "Show map",
+    "setting_weather": "Show weather",
+    "setting_names": "Show calendar names",
+    "setting_all_day": "Show all-day events"
   },
   "app": {
     "name": "Upcoming Events",
@@ -46,6 +50,12 @@
     "setting_end": "Show end time",
     "setting_end_hint": "14:00-15:30 instead of 14:00, on every tile of this screen.",
     "setting_map": "Show map",
-    "setting_map_hint": "A small map in the details of a tapped event. For it, the place goes to OpenStreetMap."
+    "setting_map_hint": "A small map in the details of a tapped event. For it, the place goes to OpenStreetMap.",
+    "setting_weather": "Show weather",
+    "setting_weather_hint": "The day's weather beside each event, on every tile with a weather entity.",
+    "setting_names": "Show calendar names",
+    "setting_names_hint": "Whose an event is, in colour beside it, on tiles with more than one calendar.",
+    "setting_all_day": "Show all-day events",
+    "setting_all_day_hint": "Holidays, birthdays: events without a time, on every tile of this screen."
   }
 }

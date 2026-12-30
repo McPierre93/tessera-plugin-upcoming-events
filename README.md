@@ -29,9 +29,10 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
    The tile then shows beside each event the weather of its day (its sign and highest temperature) from the entity's
    daily forecast. Each tile has its own, and a change needs no build. Set **Show the weather** to **Off**, or leave
    **Weather** empty, to hide it: the tile then shows no weather, asks for none and keeps no room for it.
-5. Optional: **Show location**, **Show end time** and **Show map** (all on by default) are settings of the screen, for all its
-   tiles of Upcoming Events: in the plugin's details on the screen's Plugins tab in Tessera, in Home Assistant, or on
-   the screen's own settings page (hold the top bar, Settings, Plugins). A change needs no build.
+5. Optional: **Show location**, **Show end time**, **Show weather**, **Show calendar names**, **Show all-day events** and
+   **Show map** (all on by default) are settings of the screen, for all its tiles of Upcoming Events: on the screen's
+   own settings page (hold the top bar, Settings, Plugins), in the plugin's details on the screen's Plugins tab in
+   Tessera, or in Home Assistant. A change needs no build.
 
 ## Good to know
 
