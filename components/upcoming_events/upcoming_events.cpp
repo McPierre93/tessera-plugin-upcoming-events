@@ -119,18 +119,31 @@ static Moment parse_moment(const char *text, int32_t offset_now) {
 
 // ---- Words ----
 
-// A text in capitals, for the day headings: ASCII and the accented Latin letters (ä to Ä); ß stays.
+// A text in capitals, for the day headings, in the letters of Tessera's languages: ASCII, accented Latin (ä to Ä, ś to
+// Ś, ő to Ő) and Cyrillic. ß stays. Every pair here is two bytes of UTF-8 in both cases, so the length stays the same.
 static std::string capitals(const std::string &text) {
   std::string out = text;
   for (size_t i = 0; i < out.size(); ++i) {
     const unsigned char c = static_cast<unsigned char>(out[i]);
     if (c >= 'a' && c <= 'z') {
       out[i] = static_cast<char>(c - 32);
-    } else if (c == 0xC3 && i + 1 < out.size()) {
-      const unsigned char next = static_cast<unsigned char>(out[i + 1]);
-      if (next >= 0xA0 && next <= 0xBE && next != 0xB7) out[i + 1] = static_cast<char>(next - 0x20);
-      ++i;
+      continue;
     }
+    if (c < 0xC3 || c > 0xDF || i + 1 >= out.size()) continue;
+    unsigned code = (c & 0x1Fu) << 6 | (static_cast<unsigned char>(out[i + 1]) & 0x3Fu);
+    if (code >= 0xE0 && code <= 0xFE && code != 0xF7) {
+      code -= 0x20;  // à to þ
+    } else if ((code >= 0x100 && code <= 0x130) || (code >= 0x132 && code <= 0x137) || (code >= 0x14A && code <= 0x177)) {
+      code &= ~1u;  // Latin Extended-A, the small letter after its capital: ą, ę, ś, ő
+    } else if ((code >= 0x139 && code <= 0x148) || (code >= 0x179 && code <= 0x17E)) {
+      code -= code % 2 ? 0 : 1;  // the same, with the capital on the odd number: ł, ń, ź, ż
+    } else if (code >= 0x430 && code <= 0x44F) {
+      code -= 0x20;  // а to я
+    } else if (code >= 0x450 && code <= 0x45F) {
+      code -= 0x50;  // ё
+    }
+    out[i] = static_cast<char>(0xC0 | code >> 6);
+    out[++i] = static_cast<char>(0x80 | (code & 0x3F));
   }
   return out;
 }

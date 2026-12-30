@@ -87,6 +87,12 @@ Schalte **Karte anzeigen** aus, und es wird nichts gesendet.
 
 Auf einem anderen Display ausprobiert? Schreib mir in einem Issue, wie es lief.
 
+## Sprachen
+
+Deutsch, Englisch, Niederländisch, Französisch, Spanisch, Italienisch, Polnisch, Portugiesisch, Ungarisch und Russisch.
+Alle außer Deutsch und Englisch hat ein KI-Assistent übersetzt, noch ohne Prüfung durch Muttersprachler. Klingt etwas in
+deiner Sprache falsch, schreib mir in einem Issue.
+
 ## Mit KI gemacht
 
 Dieses Plugin wurde mit einem KI-Assistenten (Claude) geschrieben und auf den Displays oben getestet.

@@ -79,6 +79,12 @@ Turn **Show map** off, and nothing is sent.
 
 Tried it on another screen? Tell me in an issue how it went.
 
+## Languages
+
+English, German, Dutch, French, Spanish, Italian, Polish, Portuguese, Hungarian and Russian. All but English and
+German were translated with an AI assistant and not yet read by a native speaker: if a word is off in yours,
+tell me in an issue.
+
 ## Made with AI
 
 This plugin was written with an AI assistant (Claude) and tested on the screens above.
