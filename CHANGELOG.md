@@ -7,6 +7,10 @@
   you turn one off. The update builds the screen once.
 - With **Show weather** off, the tiles ask Home Assistant for no forecast.
 - The screen's settings call the plugin **Upcoming Events** instead of `upcoming_events`.
+- A long title takes two lines where the tile has the height left, never at the cost of another event.
+- A place too long for its line is shortened at its first comma ("Rathausmarkt" for "Rathausmarkt, Hamburg"), and the
+  end date of an event of several days is no longer cut. The details still show the whole place.
+- An event's details no longer lose the end of a line that is a little too long: it goes on on the next line.
 
 ## 1.2.0 - 2026-12-29
 - The weather is the forecast beside each event alone: the weather now in the tile's top right corner is gone, as a

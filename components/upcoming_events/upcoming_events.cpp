@@ -233,7 +233,8 @@ static void one_line(char *out, size_t size, const char *text, const char *joint
 // most `most`.
 static int lines_of(const std::string &text, Font font, int width, int most) {
   if (text.empty()) return 0;
-  const int space = ui::text_width(" ", font);
+  // A space measured between two words: one alone has no width.
+  const int space = ui::text_width("a a", font) - ui::text_width("aa", font);
   int lines = 1, used = 0;
   size_t at = 0;
   while (at < text.size()) {
@@ -554,7 +555,7 @@ class AgendaTile : public tessera::Tile {
       row.stripe = ui::block(box, theme::SLATE);
       lv_obj_set_style_radius(row.stripe, ui::px(2), 0);
       row.time = ui::label(box, Font::BODY_LARGE, theme::INK_SOFT);
-      row.title = ui::label(box, Font::TITLE, theme::INK);
+      row.title = ui::text(box, Font::TITLE, theme::INK);  // one line, or two for a long title (`wrap` below)
       row.who = ui::label(box, Font::BODY, theme::MUTED);
       lv_obj_set_style_text_align(row.who, LV_TEXT_ALIGN_RIGHT, 0);
       row.pin = ui::label(box, Font::ICON_SMALL, theme::MUTED);
@@ -994,10 +995,10 @@ class AgendaTile : public tessera::Tile {
     return out;
   }
 
-  // What stands in the time column and on the second line of an event shown under `day`; `pinned` when that line starts
-  // with the event's place, which then takes a pin before it.
-  void words_of(const Event &e, int32_t day, uint32_t now, std::string &time, std::string &meta, bool &running,
-                bool &pinned) const {
+  // What stands in the time column and on the second line of an event shown under `day`: its place, which takes a pin
+  // before it, and until when it goes on (`until`).
+  void words_of(const Event &e, int32_t day, uint32_t now, std::string &time, std::string &where, std::string &until,
+                bool &running) const {
     running = e.all_day ? (e.first_day <= today_ && today_ <= e.last_day) : (e.start <= now && now < e.end);
     const bool ends_that_day = e.last_day == day;
     if (e.all_day) {
@@ -1006,13 +1007,27 @@ class AgendaTile : public tessera::Tile {
       time = running ? std::string(word("now")) : tessera::clock_text(e.start);
       if (show_end_ && ends_that_day && e.end > e.start) time += dash_ + tessera::clock_text(e.end);
     }
-    meta.clear();
-    pinned = show_place_ && e.place[0];
-    if (pinned) meta = e.place;
-    if (e.last_day > day) {
-      if (!meta.empty()) meta += dot_;
-      meta += tessera::fill(word("until"), "date", short_date(e.last_day));
+    where = show_place_ ? e.place : "";
+    until = e.last_day > day ? tessera::fill(word("until"), "date", short_date(e.last_day)) : "";
+  }
+
+  // The second line in `room`, the pin's width `pin` included: the place and until when it goes on, else the place
+  // without what follows its first comma ("Rathausmarkt" of "Rathausmarkt, Hamburg"), else until when alone, so a date
+  // is never cut. The details of the event hold the whole place. `pinned`: it starts with the place.
+  std::string second_line(const std::string &where, const std::string &until, int room, int pin, bool &pinned) const {
+    pinned = !where.empty();
+    if (!pinned) return until;
+    const std::string tail = until.empty() ? "" : dot_ + until;
+    const std::string whole = where + tail;
+    if (pin + ui::text_width(whole, Font::BODY) <= room) return whole;
+    const size_t comma = where.find(',');
+    if (comma != std::string::npos && comma > 0) {
+      const std::string first = where.substr(0, comma) + tail;
+      if (pin + ui::text_width(first, Font::BODY) <= room) return first;
     }
+    if (until.empty()) return whole;
+    pinned = false;
+    return until;
   }
 
   void paint(uint32_t now) {
@@ -1085,13 +1100,13 @@ class AgendaTile : public tessera::Tile {
                int head_line, int &used_rows, int &used_heads) {
     // The words of each event that may show, for the width of the time column.
     // `sky`: the weather of the day it stands under, when the forecast has that day (then it has a second line).
-    struct Words { std::string time, meta; bool running, pinned; int32_t day; const Forecast *sky; };
+    struct Words { std::string time, where, until; bool running; int32_t day; const Forecast *sky; };
     Words words[MAX_ROWS];
     const int n = std::min(count, MAX_ROWS);
     for (int i = 0; i < n; ++i) {
       const Event &e = events_[order[i]];
       words[i].day = std::max(e.first_day, today_);
-      words_of(e, words[i].day, now, words[i].time, words[i].meta, words[i].running, words[i].pinned);
+      words_of(e, words[i].day, now, words[i].time, words[i].where, words[i].until, words[i].running);
       words[i].sky = weather_days_ && show_sky_ ? forecast_of(words[i].day) : nullptr;
     }
 
@@ -1120,8 +1135,11 @@ class AgendaTile : public tessera::Tile {
     const int stripe_w = std::max(3, ui::px(4));
     const int inset = stripe_w + ui::px(ui::large() ? 10 : 6);
 
-    // How many events `run` placed, and whether one of them had to leave its place out.
-    struct Flow { int placed = 0; bool squeezed = false; int col_w = 0; };
+    // The events whose title takes two lines, chosen below; and those whose title is too long for one, as `run` finds.
+    bool wrap[MAX_ROWS] = {}, tight[MAX_ROWS] = {};
+
+    // How many events `run` placed, and how many of them had to leave their second line out.
+    struct Flow { int placed = 0, squeezed = 0, col_w = 0; };
     auto run = [&](int cols, bool dry) -> Flow {
       Flow f;
       const int col_w = (width_ - gutter * (cols - 1)) / cols;
@@ -1150,8 +1168,17 @@ class AgendaTile : public tessera::Tile {
         const int x0 = col * (col_w + gutter);
         const bool new_day = w.day != day;
         const int head_space = new_day ? (y ? gap * 2 : 0) + head_h + gap / 2 : 0;
-        const bool second = !w.meta.empty() || w.sky;
-        int row_h = line_h + (!second ? 0 : w.pinned || w.sky ? pinned_h : meta_h);
+        // The calendar's name stands at the right end of the line, the title takes the rest: beside the title, or
+        // on a narrow tile beside the time above it. The name takes at most a third of the line.
+        const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
+        const std::string who = names ? slot_name(e.slot) : "";
+        const int who_w = names ? std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3) : 0;
+        const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
+        const int title_w = side ? line_w - who_gap : line_w;
+        tight[i] = ui::text_width(e.title, Font::TITLE) > title_w;
+        const int first_h = line_h + (wrap[i] ? title_h : 0);  // the time and the title, above the second line
+        const bool second = !w.where.empty() || !w.until.empty() || w.sky;
+        int row_h = first_h + (!second ? 0 : !w.where.empty() || w.sky ? pinned_h : meta_h);
         // A day heading needs room for its first event under it. What does not fit goes on in the next column, under
         // its day's heading again; in the last column an event whose second line does not fit goes without.
         if (y + head_space + row_h > list_h) {
@@ -1162,9 +1189,9 @@ class AgendaTile : public tessera::Tile {
             --i;
             continue;
           }
-          if (second && y + head_space + line_h <= list_h) {
-            row_h = line_h;
-            f.squeezed = true;
+          if (second && y + head_space + first_h <= list_h) {
+            row_h = first_h;
+            ++f.squeezed;
           } else {
             break;
           }
@@ -1204,32 +1231,26 @@ class AgendaTile : public tessera::Tile {
           ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
           ui::set_text(row.time, w.time);
           ui::set_text(row.title, e.title);
-          // The calendar's name stands at the right end of the line, the title takes the rest: beside the title, or
-          // on a narrow tile beside the time above it. The name takes at most a third of the line.
-          const int line_w = side ? col_w - inset - column - ui::px(4) : col_w - inset - ui::px(4);
-          int who_w = 0;
           if (names) {
-            const std::string who = slot_name(e.slot);
-            who_w = std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3);
             ui::set_text(row.who, who);
             lv_obj_set_style_text_color(row.who, colour, 0);
           }
-          const int who_gap = who_w ? who_w + ui::px(ui::large() ? 12 : 8) : 0;
+          const int title_lines = wrap[i] ? 2 : 1;
           if (side) {
             at(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
-            at(row.title, x0 + inset + column, y + (line_h - title_h) / 2, line_w - who_gap, title_h);
+            at(row.title, x0 + inset + column, y + (line_h - title_h) / 2, title_w, title_h * title_lines);
             if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
           } else {
             at(row.time, x0 + inset, y, line_w - who_gap, time_h);
-            at(row.title, x0 + inset, y + time_h, line_w, title_h);
+            at(row.title, x0 + inset, y + time_h, title_w, title_h * title_lines);
             if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
           }
           shown(row.time, true);
           shown(row.title, true);
           shown(row.who, who_w > 0);
-          const bool lower = row_h > line_h;
-          const bool meta = lower && !w.meta.empty();
-          const bool pin = meta && w.pinned;
+          const bool lower = row_h > first_h;
+          const bool meta = lower && !(w.where.empty() && w.until.empty());
+          bool pin = false;
           // The day's weather at the right end of the second line: its sign and its highest temperature.
           int sky_w = 0;
           if (row.sky) {
@@ -1237,19 +1258,19 @@ class AgendaTile : public tessera::Tile {
             const std::string sign = sky && w.sky->icon ? ui::icon(w.sky->icon) : "";
             const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
             const std::string temp = sky && !std::isnan(w.sky->high) ? degrees_text(w.sky->high) : "";
-            const int mh = row_h - line_h;
+            const int mh = row_h - first_h;
             int x = x0 + col_w - ui::px(4);
             if (!temp.empty()) {
               const int tw = ui::text_width(temp, Font::BODY) + ui::px(2);
               x -= tw;
               ui::set_text(row.degrees, temp);
-              at(row.degrees, x, y + line_h + (mh - meta_h) / 2, tw, meta_h);
+              at(row.degrees, x, y + first_h + (mh - meta_h) / 2, tw, meta_h);
             }
             if (has_sign) {
               const int sw = ui::text_width(sign, Font::ICON_SMALL);
               x -= sw + (temp.empty() ? 0 : ui::px(ui::large() ? 4 : 2));
               ui::set_text(row.sky, sign);
-              at(row.sky, x, y + line_h + (mh - pin_h) / 2, sw, pin_h);
+              at(row.sky, x, y + first_h + (mh - pin_h) / 2, sw, pin_h);
             }
             shown(row.degrees, !temp.empty());
             shown(row.sky, has_sign);
@@ -1257,12 +1278,13 @@ class AgendaTile : public tessera::Tile {
           }
           if (meta) {
             const int mx = x0 + inset + column;
-            const int mh = row_h - line_h;
-            const int indent = pin ? pin_w + ui::px(ui::large() ? 6 : 4) : 0;
-            if (pin) at(row.pin, mx, y + line_h + (mh - pin_h) / 2, pin_w, pin_h);
-            ui::set_text(row.meta, w.meta);
-            at(row.meta, mx + indent, y + line_h + (mh - meta_h) / 2,
-                  std::max(0, col_w - inset - column - ui::px(4) - indent - sky_w), meta_h);
+            const int mh = row_h - first_h;
+            const int room = std::max(0, col_w - inset - column - ui::px(4) - sky_w);
+            const int pin_room = pin_w + ui::px(ui::large() ? 6 : 4);
+            ui::set_text(row.meta, second_line(w.where, w.until, room, pin_room, pin));
+            const int indent = pin ? pin_room : 0;
+            if (pin) at(row.pin, mx, y + first_h + (mh - pin_h) / 2, pin_w, pin_h);
+            at(row.meta, mx + indent, y + first_h + (mh - meta_h) / 2, room - indent, meta_h);
           }
           shown(row.pin, pin);
           shown(row.meta, meta);
@@ -1287,6 +1309,15 @@ class AgendaTile : public tessera::Tile {
         cols = c;
         break;
       }
+    }
+    // A title too long for its line takes two, from the top, wherever the tile has the height left: never at the cost
+    // of another event or its second line. Else it ends with dots; the details hold it whole.
+    const Flow plain = run(cols, true);
+    for (int i = 0; i < plain.placed; ++i) {
+      if (!tight[i]) continue;
+      wrap[i] = true;
+      const Flow f = run(cols, true);
+      if (f.placed < plain.placed || f.squeezed > plain.squeezed) wrap[i] = false;
     }
     const int col_w = run(cols, false).col_w;
     note_w = std::min(note_w, col_w / 2);
