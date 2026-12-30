@@ -28,7 +28,11 @@
     "setting_weather": "Wetter anzeigen",
     "setting_names": "Kalendernamen anzeigen",
     "setting_all_day": "Ganztägige Termine anzeigen",
-    "setting_signs": "Symbole anzeigen",
+    "setting_signs": "Symbole",
+    "signs_event": "Nur Termin",
+    "signs_place": "Nur Ort",
+    "signs_both": "Beides",
+    "signs_none": "Keine",
     "setting_next": "Nächster Termin groß"
   },
   "app": {
@@ -65,8 +69,8 @@
     "setting_names_hint": "Wem ein Termin gehört, farbig neben ihm, auf Kacheln mit mehreren Kalendern.",
     "setting_all_day": "Ganztägige Termine anzeigen",
     "setting_all_day_hint": "Feiertage, Ferien, Geburtstage: Termine ohne Uhrzeit, auf jeder Kachel dieses Displays.",
-    "setting_signs": "Symbole anzeigen",
-    "setting_signs_hint": "Ein Symbol vor dem Titel, erkannt an seinen Wörtern, etwa eine Torte beim Geburtstag. Nicht auf 2,8 Zoll.",
+    "setting_signs": "Symbole",
+    "setting_signs_hint": "Vor dem Titel eins für den Termin, etwa eine Torte beim Geburtstag, vor dem Ort eine Stecknadel. Auf 2,8 Zoll nur die Stecknadel.",
     "setting_next": "Nächster Termin groß",
     "setting_next_hint": "Der nächste Termin von heute steht groß oben, mit der Zeit bis dahin. Braucht den Platz von ein bis zwei Terminen."
   }

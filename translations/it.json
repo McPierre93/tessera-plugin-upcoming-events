@@ -46,7 +46,11 @@
     "setting_weather": "Mostra il meteo",
     "setting_names": "Mostra i calendari",
     "setting_all_day": "Mostra giornate intere",
-    "setting_signs": "Mostra i simboli",
+    "setting_signs": "Simboli",
+    "signs_event": "Solo evento",
+    "signs_place": "Solo luogo",
+    "signs_both": "Entrambi",
+    "signs_none": "Nessuno",
     "setting_next": "Prossimo evento in grande"
   },
   "app": {
@@ -95,8 +99,8 @@
     "setting_names_hint": "Di quale calendario è un evento, a colori accanto, sui riquadri con più di un calendario.",
     "setting_all_day": "Mostra giornate intere",
     "setting_all_day_hint": "Vacanze, compleanni: eventi senza orario, su ogni riquadro di questo schermo.",
-    "setting_signs": "Mostra i simboli",
-    "setting_signs_hint": "Un simbolo prima del titolo, riconosciuto dalle parole, come una torta per un compleanno. Non sui 2,8 pollici.",
+    "setting_signs": "Simboli",
+    "setting_signs_hint": "Prima del titolo quello dell'evento, come una torta per un compleanno; prima del luogo un segnaposto. Sui 2,8 pollici solo il segnaposto.",
     "setting_next": "Prossimo evento in grande",
     "setting_next_hint": "Il prossimo evento di oggi in grande in alto, con il tempo che manca. Occupa lo spazio di uno o due eventi."
   }

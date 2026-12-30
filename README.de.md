@@ -39,15 +39,16 @@ Streifen in der Farbe seines Kalenders.
    **Aus** oder lass **Wetter** leer, um es auszublenden: Dann wird es weder angezeigt noch abgefragt und braucht keinen
    Platz.
 5. Optional: **Ort anzeigen**, **Endzeit anzeigen**, **Wetter anzeigen**, **Kalendernamen anzeigen**, **Ganztägige
-   Termine anzeigen**, **Karte anzeigen**, **Symbole anzeigen** und **Nächster Termin groß** (anfangs alle an, außer der
-   Karte und dem großen Termin) gelten für alle Upcoming-Events-Kacheln
-   eines Displays. Du findest sie direkt auf dem Display (obere Leiste gedrückt halten, Einstellungen, Plugins), in
+   Termine anzeigen**, **Karte anzeigen** und **Nächster Termin groß** (anfangs alle an, außer der Karte und dem großen
+   Termin) sowie **Symbole** gelten für alle Upcoming-Events-Kacheln eines Displays. Du findest sie direkt auf dem Display (obere Leiste gedrückt halten, Einstellungen, Plugins), in
    Tessera in den Details des Plugins unter Plugins beim Display oder in Home Assistant. Eine Änderung braucht keinen
    neuen Build.
 
 ## Symbole und der nächste Termin groß
 
-- **Symbole anzeigen** setzt ein Symbol vor den Titel, erkannt an seinen Wörtern, bisher auf Deutsch und Englisch: bei
+- **Symbole** bestimmt, welche die Liste zeigt: **Nur Termin** (so ist es anfangs) eins vor dem Titel, **Nur Ort** eine
+  Stecknadel vor dem Ort, **Beides** oder **Keine**.
+- Das Symbol des Termins wird an den Wörtern im Titel erkannt, bisher auf Deutsch und Englisch: bei
   "Zahnarzt" oder "Arzt" ein Kreuz, bei "Geburtstag" eine Torte, bei "Kinderturnen" ein Läufer, bei "Restmüll" eine Tonne.
   Das genaue Symbol geht vor dem allgemeinen, sonst zählt das erste im Titel. Ohne bekanntes Wort gibt es kein Symbol, und
   der Titel bleibt auf einer Linie mit den anderen.
@@ -60,7 +61,8 @@ Streifen in der Farbe seines Kalenders.
 - **Nächster Termin groß** zeigt den nächsten Termin von heute mit Uhrzeit groß oben: "In 25 Min.", Titel, Uhrzeit, Ort und
   Wetter, und während er läuft, wie lange noch. Dafür müssen darunter noch zwei weitere Termine passen. Sonst, und an
   Tagen ohne weiteren Termin, zeigt die Kachel nur die Liste.
-- Auf Displays mit 2,8 Zoll gibt es beides nicht, dort ist zu wenig Platz.
+- Auf Displays mit 2,8 Zoll ist für den großen Termin und die Terminsymbole zu wenig Platz. Dort steht die Stecknadel vor
+  dem Ort, außer du stellst **Symbole** auf **Keine**.
 
 ## Gut zu wissen
 

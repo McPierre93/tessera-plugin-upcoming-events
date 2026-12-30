@@ -28,7 +28,11 @@
     "setting_weather": "Show weather",
     "setting_names": "Show calendar names",
     "setting_all_day": "Show all-day events",
-    "setting_signs": "Show symbols",
+    "setting_signs": "Symbols",
+    "signs_event": "Event only",
+    "signs_place": "Place only",
+    "signs_both": "Both",
+    "signs_none": "None",
     "setting_next": "Next event large"
   },
   "app": {
@@ -65,8 +69,8 @@
     "setting_names_hint": "Whose an event is, in colour beside it, on tiles with more than one calendar.",
     "setting_all_day": "Show all-day events",
     "setting_all_day_hint": "Holidays, birthdays: events without a time, on every tile of this screen.",
-    "setting_signs": "Show symbols",
-    "setting_signs_hint": "A symbol before the title, found by its words, such as a cake for a birthday. Not on 2.8-inch screens.",
+    "setting_signs": "Symbols",
+    "setting_signs_hint": "Before the title one for the event, such as a cake for a birthday; before the place a pin. On 2.8 inches only the pin.",
     "setting_next": "Next event large",
     "setting_next_hint": "Today's next event stands large at the top, with the time left until it. Takes the room of one or two events."
   }

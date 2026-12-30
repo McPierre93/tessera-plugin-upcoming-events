@@ -721,10 +721,11 @@ class AgendaTile : public tessera::Tile {
       show_sky_ = sky;
       dirty_ = true;
     }
-    const bool signs = plugin_->show_signs(), large = plugin_->next_large();
+    const Signs signs = plugin_->signs();
+    const bool large = plugin_->next_large();
     const uint32_t words = fnv1_hash(plugin_->own_words());
-    if (signs != show_signs_ || large != next_large_ || words != words_) {
-      show_signs_ = signs;
+    if (signs != signs_ || large != next_large_ || words != words_) {
+      signs_ = signs;
       next_large_ = large;
       words_ = words;
       dirty_ = true;
@@ -1238,7 +1239,10 @@ class AgendaTile : public tessera::Tile {
     int order[MAX_KEPT];
     int n = 0;
     const std::string own = plugin_->own_words();
-    const bool signs = show_signs_ && ui::large();
+    // The events' signs, and the pins before the places. The small look has no room for signs, so it keeps its pins until
+    // a person wants neither.
+    const bool signs = ui::large() && (signs_ == Signs::EVENT || signs_ == Signs::BOTH);
+    const bool pins = signs_ == Signs::PLACE || signs_ == Signs::BOTH || (!ui::large() && signs_ == Signs::EVENT);
 
     // The next event large: the first with a time that starts today (none that goes on for days), else none.
     int hero = -1;
@@ -1344,7 +1348,7 @@ class AgendaTile : public tessera::Tile {
       const int title_y = pad + count_h + std::max(0, sign_h - big_h) / 2 + ui::px(2);
       const int when_y = title_y + big_h * lines + (lines == 1 ? std::max(0, sign_h - big_h) / 2 : 0) + ui::px(2);
       const int where_y = when_y + pinned_h;
-      const int bar_y = where_y + (hero_where.empty() ? 0 : pinned_h) + ui::px(6);
+      const int bar_y = where_y + (hero_where.empty() ? 0 : pins ? pinned_h : meta_h) + ui::px(6);
       const int h = (hero_runs ? bar_y + bar_h : bar_y - ui::px(6)) + pad;
       if (dry) return h;
 
@@ -1377,15 +1381,17 @@ class AgendaTile : public tessera::Tile {
       shown(row.title, true);
       ui::set_text(hero_when_, hero_when);
       place(hero_when_, left, when_y + (pinned_h - meta_h) / 2, free_w, meta_h);
-      bool pin = false;
+      const bool pin = pins && !hero_where.empty();
       if (!hero_where.empty()) {
-        ui::set_text(row.meta, second_line(hero_where, "", free_w, pin_room, pin));
+        const int indent = pin ? pin_room : 0, where_h = pin ? pinned_h : meta_h;
+        bool placed = false;
+        ui::set_text(row.meta, second_line(hero_where, "", free_w, indent, placed));
         ui::set_text(row.pin, ui::icon(PIN));
         place(row.pin, left, where_y + (pinned_h - pin_h) / 2, pin_w, pin_h);
-        place(row.meta, left + pin_room, where_y + (pinned_h - meta_h) / 2, free_w - pin_room, meta_h);
+        place(row.meta, left + indent, where_y + (where_h - meta_h) / 2, free_w - indent, meta_h);
       }
       shown(row.pin, pin);
-      shown(row.meta, pin);
+      shown(row.meta, !hero_where.empty());
       if (row.sky) {
         const std::string sign = hero_sky && hero_sky->icon ? ui::icon(hero_sky->icon) : "";
         const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
@@ -1463,7 +1469,7 @@ class AgendaTile : public tessera::Tile {
         tight[i] = ui::text_width(w.title, Font::TITLE) > title_w;
         const int first_h = line_h + (wrap[i] ? title_h : 0);  // the time and the title, above the second line
         const bool second = !w.where.empty() || !w.until.empty() || w.sky;
-        int row_h = first_h + (!second ? 0 : !w.where.empty() || w.sky ? pinned_h : meta_h);
+        int row_h = first_h + (!second ? 0 : (pins && !w.where.empty()) || w.sky ? pinned_h : meta_h);
         // A day heading needs room for its first event under it. What does not fit goes on in the next column, under
         // its day's heading again; in the last column an event whose second line does not fit goes without.
         if (y + head_space + row_h > list_h) {
@@ -1570,9 +1576,11 @@ class AgendaTile : public tessera::Tile {
             const int mx = x0 + inset + column;
             const int mh = row_h - first_h;
             int room = std::max(0, line_w - (edge ? std::max(sky_w, edge + side_gap) : sky_w));
-            ui::set_text(row.meta, second_line(w.where, w.until, room, pin_room, pin));
+            bool placed = false;  // it starts with the place
+            ui::set_text(row.meta, second_line(w.where, w.until, room, pins ? pin_room : lead, placed));
+            pin = pins && placed;
             // A date is never cut: until when it goes on may stand in the free part of that column.
-            if (!pin && ui::text_width(w.until, Font::BODY) > room - lead) room = std::max(0, line_w - sky_w);
+            if (!placed && ui::text_width(w.until, Font::BODY) > room - lead) room = std::max(0, line_w - sky_w);
             const int indent = pin ? pin_room : lead;
             at(row.meta, mx + indent, y + first_h + (mh - meta_h) / 2, room - indent, meta_h);
           }
@@ -1676,7 +1684,8 @@ class AgendaTile : public tessera::Tile {
   int days_ = 14;
   bool show_place_ = true, show_end_ = true, dirty_ = true;
   bool show_names_ = true, show_all_day_ = true, show_sky_ = true;
-  bool show_signs_ = true, next_large_ = false;
+  Signs signs_ = Signs::EVENT;
+  bool next_large_ = false;
   uint32_t words_ = 0;  // a hash of the person's own words for the signs
   int32_t today_ = 0;
   uint32_t minute_ = 0;
@@ -1727,10 +1736,12 @@ bool UpcomingEvents::settings(tessera::SettingsPage &page) {
   row("setting_names", show_names_);
   row("setting_all_day", show_all_day_);
   row("setting_map", show_map_);
-  if (ui::large()) {  // the small look has room for neither
-    row("setting_signs", show_signs_);
-    row("setting_next", next_large_);
+  if (signs_) {
+    page.choice(text("setting_signs"), {text("signs_event"), text("signs_place"), text("signs_both"), text("signs_none")},
+                [this]() { return static_cast<int>(signs()); },
+                [this](int i) { signs_->make_call().set_index(i).perform(); });
   }
+  if (ui::large()) row("setting_next", next_large_);  // the small look has no room for it
   return true;
 }
 

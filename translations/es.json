@@ -46,7 +46,11 @@
     "setting_weather": "Mostrar el tiempo",
     "setting_names": "Mostrar los calendarios",
     "setting_all_day": "Mostrar días completos",
-    "setting_signs": "Mostrar símbolos",
+    "setting_signs": "Símbolos",
+    "signs_event": "Solo evento",
+    "signs_place": "Solo lugar",
+    "signs_both": "Ambos",
+    "signs_none": "Ninguno",
     "setting_next": "Próximo evento en grande"
   },
   "app": {
@@ -95,8 +99,8 @@
     "setting_names_hint": "De qué calendario es un evento, en color a su lado, en mosaicos con más de un calendario.",
     "setting_all_day": "Mostrar días completos",
     "setting_all_day_hint": "Vacaciones, cumpleaños: eventos sin hora, en cada mosaico de esta pantalla.",
-    "setting_signs": "Mostrar símbolos",
-    "setting_signs_hint": "Un símbolo antes del título, reconocido por sus palabras, como una tarta en un cumpleaños. No en 2,8 pulgadas.",
+    "setting_signs": "Símbolos",
+    "setting_signs_hint": "Antes del título uno del evento, como una tarta en un cumpleaños; antes del lugar un marcador. En 2,8 pulgadas solo el marcador.",
     "setting_next": "Próximo evento en grande",
     "setting_next_hint": "El próximo evento de hoy, en grande arriba, con el tiempo que falta. Ocupa el espacio de uno o dos eventos."
   }

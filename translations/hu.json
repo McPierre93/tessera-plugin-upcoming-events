@@ -46,7 +46,11 @@
     "setting_weather": "Időjárás mutatása",
     "setting_names": "Naptárnevek mutatása",
     "setting_all_day": "Egész naposak mutatása",
-    "setting_signs": "Szimbólumok mutatása",
+    "setting_signs": "Szimbólumok",
+    "signs_event": "Csak esemény",
+    "signs_place": "Csak helyszín",
+    "signs_both": "Mindkettő",
+    "signs_none": "Egyik sem",
     "setting_next": "Következő esemény nagyban"
   },
   "app": {
@@ -95,8 +99,8 @@
     "setting_names_hint": "Melyik naptárból való az esemény, színesen mellette, a több naptárat mutató csempéken.",
     "setting_all_day": "Egész naposak mutatása",
     "setting_all_day_hint": "Ünnepek, születésnapok: időpont nélküli események, a kijelző minden csempéjén.",
-    "setting_signs": "Szimbólumok mutatása",
-    "setting_signs_hint": "Szimbólum a cím előtt, a szavai alapján, például torta a születésnaphoz. 2,8 hüvelyken nem.",
+    "setting_signs": "Szimbólumok",
+    "setting_signs_hint": "A cím előtt az eseményé, például torta a születésnaphoz, a helyszín előtt gombostű. 2,8 hüvelyken csak a gombostű.",
     "setting_next": "Következő esemény nagyban",
     "setting_next_hint": "A mai következő esemény nagyban felül, a hátralévő idővel. Egy-két esemény helyét foglalja el."
   }

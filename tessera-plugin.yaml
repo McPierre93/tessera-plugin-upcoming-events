@@ -37,7 +37,7 @@ settings:
   - { key: upcoming_events_show_weather, label: setting_weather, hint: setting_weather_hint }
   - { key: upcoming_events_show_calendar_names, label: setting_names, hint: setting_names_hint }
   - { key: upcoming_events_show_whole_days, label: setting_all_day, hint: setting_all_day_hint }
-  - { key: upcoming_events_show_symbols, label: setting_signs, hint: setting_signs_hint }
+  - { key: upcoming_events_symbols, label: setting_signs, hint: setting_signs_hint }
   - { key: upcoming_events_next_event_large, label: setting_next, hint: setting_next_hint }
 
 # Where a tapped event's place is: asked by the screen with the place (`fetch:where`), once a month per place at most.

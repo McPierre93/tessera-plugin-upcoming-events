@@ -4,7 +4,9 @@
 - A symbol before an event's title, found by its words: a cake for a birthday, a cross for a doctor, a car for the garage,
   in German and English so far. An emoji in the title gives it too, and **Upcoming Events own symbol words** in Home
   Assistant takes words of your own. An event without a known word gets none, and every title starts at the same place.
-  On to start with, off with **Show symbols**; not on the 2.8-inch screens.
+- **Symbols** chooses which ones the list shows: **Event only** (to start with), **Place only**, **Both** or **None**. So the
+  pin before a place is gone from the list after the update; **Place only** brings back the list as it was. The 2.8-inch
+  screens have no room for the events' symbols and keep the pin, unless you choose **None**.
 - **Next event large** (off to start with): today's next event stands large at the top, with the time left until it, its
   place and the weather, and a bar while it runs.
 - The calendars' names and the weather have a column of their own at the right of a tile. Titles and places end before it,
