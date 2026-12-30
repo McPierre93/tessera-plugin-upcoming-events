@@ -1,5 +1,10 @@
 # Upcoming Events
 
+**Keine Cloud nötig.** Termine, Kalender und Wetter kommen aus deinem eigenen Home Assistant und bleiben bei dir zu Hause.
+Nur ein Extra nutzt einen Dienst im Internet: die kleine Karte in den Details eines Termins (OpenStreetMap). Schalte
+**Karte anzeigen** aus, und nichts verlässt dein Zuhause; alles andere funktioniert genauso. Nur wegen dieser Karte trägt
+das Plugin den Hinweis auf einen Cloud-Dienst.
+
 Die nächsten Termine aus bis zu sieben Home-Assistant-Kalendern als eine Liste auf einer Kachel, nach Tagen geordnet
 ("Heute", "Morgen", "Di, 22.12."). Jeder Termin zeigt Uhrzeit, Titel und Ort (hinter einer Stecknadel) und einen
 Streifen in der Farbe seines Kalenders.

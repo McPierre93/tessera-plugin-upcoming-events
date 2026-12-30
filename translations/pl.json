@@ -45,7 +45,7 @@
   },
   "app": {
     "name": "Upcoming Events",
-    "summary": "Nadchodzące wydarzenia z kalendarzy Home Assistant na jednej liście, według dni, każdy kalendarz w swoim kolorze.",
+    "summary": "Nadchodzące wydarzenia na jednej liście, bez chmury: korzysta z niej tylko opcjonalna mapa.",
     "tile_name": "Upcoming Events",
     "tile_example": "Dziś 14:00 Dentysta",
     "slot_1": "Kalendarz 1",

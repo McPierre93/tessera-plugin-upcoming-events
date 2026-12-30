@@ -1,5 +1,9 @@
 # Upcoming Events
 
+**No cloud needed.** Your events, calendars and weather come from your own Home Assistant and stay in your home. Only one
+extra uses a service on the internet: the small map in an event's details (OpenStreetMap). Turn **Show map** off, and
+nothing leaves your home; everything else works just the same. That map is the only reason for the label Cloud.
+
 The coming events of up to seven Home Assistant calendars as one list on a tile, grouped by day ("Today",
 "Tomorrow", "Tue 22 Dec"), each with its time, title and place (after a pin), and a stripe in the colour of its calendar.
 

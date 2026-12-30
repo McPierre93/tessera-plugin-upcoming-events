@@ -45,7 +45,7 @@
   },
   "app": {
     "name": "Upcoming Events",
-    "summary": "I prossimi eventi dei tuoi calendari di Home Assistant in un'unica lista, per giorno, ogni calendario nel suo colore.",
+    "summary": "I tuoi prossimi eventi in un'unica lista, senza bisogno del cloud: lo usa solo la mappa opzionale.",
     "tile_name": "Upcoming Events",
     "tile_example": "Oggi 14:00 Dentista",
     "slot_1": "Calendario 1",

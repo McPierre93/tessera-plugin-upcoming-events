@@ -27,7 +27,7 @@
   },
   "app": {
     "name": "Upcoming Events",
-    "summary": "Die nächsten Termine deiner Home-Assistant-Kalender als Liste, nach Tagen, jeder Kalender in seiner Farbe.",
+    "summary": "Deine nächsten Termine als eine Liste, ganz ohne Cloud nutzbar: nur die optionale Karte braucht sie.",
     "tile_name": "Upcoming Events",
     "tile_example": "Heute 14:00 Zahnarzt",
     "slot_1": "Kalender 1", "slot_2": "Kalender 2", "slot_3": "Kalender 3", "slot_4": "Kalender 4",

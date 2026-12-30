@@ -45,7 +45,7 @@
   },
   "app": {
     "name": "Upcoming Events",
-    "summary": "A Home Assistant-naptáraid közelgő eseményei egy listában, naponként, minden naptár a saját színével.",
+    "summary": "Közelgő eseményeid egy listában, felhő nélkül is: csak a kikapcsolható térkép használja.",
     "tile_name": "Upcoming Events",
     "tile_example": "Ma 14:00 Fogorvos",
     "slot_1": "Naptár 1",

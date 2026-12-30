@@ -45,7 +45,7 @@
   },
   "app": {
     "name": "Upcoming Events",
-    "summary": "De komende afspraken uit je Home Assistant-agenda's als één lijst, per dag, elke agenda in zijn eigen kleur.",
+    "summary": "Je komende afspraken in één lijst, geen cloud nodig: alleen de optionele kaart gebruikt die.",
     "tile_name": "Upcoming Events",
     "tile_example": "Vandaag 14:00 Tandarts",
     "slot_1": "Agenda 1",

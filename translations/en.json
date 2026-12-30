@@ -27,7 +27,7 @@
   },
   "app": {
     "name": "Upcoming Events",
-    "summary": "The coming events of your Home Assistant calendars as one list, by day, each calendar in its colour.",
+    "summary": "Your calendars' coming events as one list, no cloud needed: only the optional map uses one.",
     "tile_name": "Upcoming Events",
     "tile_example": "Today 14:00 Dentist",
     "slot_1": "Calendar 1", "slot_2": "Calendar 2", "slot_3": "Calendar 3", "slot_4": "Calendar 4",
