@@ -9,6 +9,10 @@
     "all_day": "hele dag",
     "now": "nu",
     "until": "t/m {date}",
+    "in": "Over {x}",
+    "left": "nog {x}",
+    "unit_min": "{n} min",
+    "unit_h": "{n} uur",
     "none": "Geen afspraken",
     "none_day": "Geen afspraken in de komende 24 uur",
     "none_days": "Geen afspraken in de komende {n} dag | Geen afspraken in de komende {n} dagen",
@@ -41,7 +45,9 @@
     "setting_map": "Kaart tonen",
     "setting_weather": "Weer tonen",
     "setting_names": "Agendanamen tonen",
-    "setting_all_day": "Hele dagen tonen"
+    "setting_all_day": "Hele dagen tonen",
+    "setting_signs": "Symbolen tonen",
+    "setting_next": "Volgende afspraak groot"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Agendanamen tonen",
     "setting_names_hint": "Van wie een afspraak is, in kleur ernaast, op tegels met meer dan één agenda.",
     "setting_all_day": "Hele dagen tonen",
-    "setting_all_day_hint": "Vakanties, verjaardagen: afspraken zonder tijd, op elke tegel van dit scherm."
+    "setting_all_day_hint": "Vakanties, verjaardagen: afspraken zonder tijd, op elke tegel van dit scherm.",
+    "setting_signs": "Symbolen tonen",
+    "setting_signs_hint": "Een symbool voor de titel, herkend aan de woorden, zoals een taart bij een verjaardag. Niet op 2,8 inch.",
+    "setting_next": "Volgende afspraak groot",
+    "setting_next_hint": "De volgende afspraak van vandaag staat groot bovenaan, met de tijd tot dan. Kost de ruimte van een of twee afspraken."
   }
 }

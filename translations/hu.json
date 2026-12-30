@@ -9,6 +9,10 @@
     "all_day": "egész nap",
     "now": "most",
     "until": "eddig: {date}",
+    "in": "Hátra: {x}",
+    "left": "még {x}",
+    "unit_min": "{n} perc",
+    "unit_h": "{n} óra",
     "none": "Nincs esemény",
     "none_day": "Nincs esemény a következő 24 órában",
     "none_days": "Nincs esemény a következő napon | Nincs esemény a következő {n} napban",
@@ -41,7 +45,9 @@
     "setting_map": "Térkép mutatása",
     "setting_weather": "Időjárás mutatása",
     "setting_names": "Naptárnevek mutatása",
-    "setting_all_day": "Egész naposak mutatása"
+    "setting_all_day": "Egész naposak mutatása",
+    "setting_signs": "Szimbólumok mutatása",
+    "setting_next": "Következő esemény nagyban"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Naptárnevek mutatása",
     "setting_names_hint": "Melyik naptárból való az esemény, színesen mellette, a több naptárat mutató csempéken.",
     "setting_all_day": "Egész naposak mutatása",
-    "setting_all_day_hint": "Ünnepek, születésnapok: időpont nélküli események, a kijelző minden csempéjén."
+    "setting_all_day_hint": "Ünnepek, születésnapok: időpont nélküli események, a kijelző minden csempéjén.",
+    "setting_signs": "Szimbólumok mutatása",
+    "setting_signs_hint": "Szimbólum a cím előtt, a szavai alapján, például torta a születésnaphoz. 2,8 hüvelyken nem.",
+    "setting_next": "Következő esemény nagyban",
+    "setting_next_hint": "A mai következő esemény nagyban felül, a hátralévő idővel. Egy-két esemény helyét foglalja el."
   }
 }

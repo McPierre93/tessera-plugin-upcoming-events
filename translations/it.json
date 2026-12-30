@@ -9,6 +9,10 @@
     "all_day": "tutto il giorno",
     "now": "ora",
     "until": "fino a {date}",
+    "in": "Tra {x}",
+    "left": "ancora {x}",
+    "unit_min": "{n} min",
+    "unit_h": "{n} h",
     "none": "Nessun evento",
     "none_day": "Nessun evento nelle prossime 24 ore",
     "none_days": "Nessun evento nel prossimo giorno | Nessun evento nei prossimi {n} giorni",
@@ -41,7 +45,9 @@
     "setting_map": "Mostra la mappa",
     "setting_weather": "Mostra il meteo",
     "setting_names": "Mostra i calendari",
-    "setting_all_day": "Mostra giornate intere"
+    "setting_all_day": "Mostra giornate intere",
+    "setting_signs": "Mostra i simboli",
+    "setting_next": "Prossimo evento in grande"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Mostra i calendari",
     "setting_names_hint": "Di quale calendario è un evento, a colori accanto, sui riquadri con più di un calendario.",
     "setting_all_day": "Mostra giornate intere",
-    "setting_all_day_hint": "Vacanze, compleanni: eventi senza orario, su ogni riquadro di questo schermo."
+    "setting_all_day_hint": "Vacanze, compleanni: eventi senza orario, su ogni riquadro di questo schermo.",
+    "setting_signs": "Mostra i simboli",
+    "setting_signs_hint": "Un simbolo prima del titolo, riconosciuto dalle parole, come una torta per un compleanno. Non sui 2,8 pollici.",
+    "setting_next": "Prossimo evento in grande",
+    "setting_next_hint": "Il prossimo evento di oggi in grande in alto, con il tempo che manca. Occupa lo spazio di uno o due eventi."
   }
 }

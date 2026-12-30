@@ -9,6 +9,10 @@
     "all_day": "journée",
     "now": "en cours",
     "until": "jusqu'au {date}",
+    "in": "Dans {x}",
+    "left": "encore {x}",
+    "unit_min": "{n} min",
+    "unit_h": "{n} h",
     "none": "Aucun événement",
     "none_day": "Aucun événement dans les prochaines 24 heures",
     "none_days": "Aucun événement dans le prochain jour | Aucun événement dans les {n} prochains jours",
@@ -41,7 +45,9 @@
     "setting_map": "Afficher la carte",
     "setting_weather": "Afficher la météo",
     "setting_names": "Afficher les calendriers",
-    "setting_all_day": "Afficher les journées entières"
+    "setting_all_day": "Afficher les journées entières",
+    "setting_signs": "Afficher les symboles",
+    "setting_next": "Prochain événement en grand"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Afficher les calendriers",
     "setting_names_hint": "Le nom du calendrier, en couleur à côté de l'événement, sur les tuiles avec plusieurs calendriers.",
     "setting_all_day": "Afficher les journées entières",
-    "setting_all_day_hint": "Vacances, anniversaires : les événements sans heure, sur chaque tuile de cet écran."
+    "setting_all_day_hint": "Vacances, anniversaires : les événements sans heure, sur chaque tuile de cet écran.",
+    "setting_signs": "Afficher les symboles",
+    "setting_signs_hint": "Un symbole devant le titre, reconnu à ses mots, comme un gâteau pour un anniversaire. Pas sur 2,8 pouces.",
+    "setting_next": "Prochain événement en grand",
+    "setting_next_hint": "Le prochain événement du jour en grand, en haut, avec le temps restant. Prend la place d'un ou deux événements."
   }
 }

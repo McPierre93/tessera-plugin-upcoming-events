@@ -1,12 +1,13 @@
 """Upcoming Events: the coming events of several Home Assistant calendars as one list on a tile.
 
-The six settings (the place, the end time, the map, the weather, the calendars' names, whole-day events) are ESPHome
-switches of plugin.yaml; this component reads them and registers the tile (upcoming_events.cpp), whose options hold the rest. register_plugin() takes the id, version, tile memory and
-the screen's texts from the manifest and translations/ beside this folder.
+The eight settings (the place, the end time, the map, the weather, the calendars' names, whole-day events, the signs, the
+next event large) are ESPHome switches of plugin.yaml, and a person's own words for the signs a text; this component
+reads them and registers the tile (upcoming_events.cpp), whose options hold the rest. register_plugin() takes the id,
+version, tile memory and the screen's texts from the manifest and translations/ beside this folder.
 """
 import esphome.codegen as cg
 import esphome.config_validation as cv
-from esphome.components import smart_display, switch
+from esphome.components import smart_display, switch, text
 from esphome.const import CONF_ID
 
 DEPENDENCIES = ["smart_display"]
@@ -17,6 +18,9 @@ CONF_SHOW_MAP = "show_map"
 CONF_SHOW_WEATHER = "show_weather"
 CONF_SHOW_NAMES = "show_names"
 CONF_SHOW_ALL_DAY = "show_all_day"
+CONF_SHOW_SIGNS = "show_signs"
+CONF_NEXT_LARGE = "next_large"
+CONF_OWN_WORDS = "own_words"
 
 upcoming_events_ns = cg.esphome_ns.namespace("upcoming_events")
 UpcomingEvents = upcoming_events_ns.class_("UpcomingEvents", cg.Component)
@@ -30,6 +34,9 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_SHOW_WEATHER): cv.use_id(switch.Switch),
         cv.Optional(CONF_SHOW_NAMES): cv.use_id(switch.Switch),
         cv.Optional(CONF_SHOW_ALL_DAY): cv.use_id(switch.Switch),
+        cv.Optional(CONF_SHOW_SIGNS): cv.use_id(switch.Switch),
+        cv.Optional(CONF_NEXT_LARGE): cv.use_id(switch.Switch),
+        cv.Optional(CONF_OWN_WORDS): cv.use_id(text.Text),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -50,3 +57,9 @@ async def to_code(config):
         cg.add(var.set_show_names(await cg.get_variable(config[CONF_SHOW_NAMES])))
     if CONF_SHOW_ALL_DAY in config:
         cg.add(var.set_show_all_day(await cg.get_variable(config[CONF_SHOW_ALL_DAY])))
+    if CONF_SHOW_SIGNS in config:
+        cg.add(var.set_show_signs(await cg.get_variable(config[CONF_SHOW_SIGNS])))
+    if CONF_NEXT_LARGE in config:
+        cg.add(var.set_next_large(await cg.get_variable(config[CONF_NEXT_LARGE])))
+    if CONF_OWN_WORDS in config:
+        cg.add(var.set_own_words(await cg.get_variable(config[CONF_OWN_WORDS])))

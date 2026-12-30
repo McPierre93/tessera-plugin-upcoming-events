@@ -1,4 +1,4 @@
-# What a screen gets when it takes this plugin: six settings, kept on the screen and shown in Home Assistant, in the
+# What a screen gets when it takes this plugin: eight settings, kept on the screen and shown in Home Assistant, in the
 # plugin's details in Tessera and on the screen's own settings page, and the component that reads them. Days ahead and
 # the weather are options of each tile, chosen in the editor's inspector beside the calendars.
 
@@ -45,6 +45,33 @@ switch:
     optimistic: true
     restore_mode: RESTORE_DEFAULT_ON
     entity_category: config
+  - platform: template
+    id: upcoming_events_signs
+    name: "Upcoming Events show symbols"     # key upcoming_events_show_symbols
+    icon: mdi:shape-outline
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    entity_category: config
+  - platform: template
+    id: upcoming_events_next
+    name: "Upcoming Events next event large"    # key upcoming_events_next_event_large
+    icon: mdi:calendar-star
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF    # it takes the room of an event or two, so a person turns it on
+    entity_category: config
+
+# A person's own words for the symbols, "JHV = Verein, Rex = Hund": in Home Assistant only, as a plugin has eight
+# settings in Tessera at most.
+text:
+  - platform: template
+    id: upcoming_events_words
+    name: "Upcoming Events own symbol words"
+    icon: mdi:format-list-text
+    mode: text
+    optimistic: true
+    restore_value: true
+    max_length: 250
+    entity_category: config
 
 upcoming_events:
   show_location: upcoming_events_location
@@ -53,3 +80,6 @@ upcoming_events:
   show_weather: upcoming_events_weather
   show_names: upcoming_events_names
   show_all_day: upcoming_events_all_day
+  show_signs: upcoming_events_signs
+  next_large: upcoming_events_next
+  own_words: upcoming_events_words

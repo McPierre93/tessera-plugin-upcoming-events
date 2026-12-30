@@ -38,10 +38,24 @@ calendar.
    daily forecast. Each tile has its own, and a change needs no build. Set **Show the weather** to **Off**, or leave
    **Weather** empty, to hide it: the tile then shows no weather, asks for none and keeps no room for it.
 5. Optional: **Show location**, **Show end time**, **Show weather**, **Show calendar names**, **Show all-day events**
-and
-   **Show map** (all on to start with, except the map) are settings of the screen, for all its tiles of Upcoming Events:
-   on the screen's own settings page (hold the top bar, Settings, Plugins), in the plugin's details on the screen's
-   Plugins tab in Tessera, or in Home Assistant. A change needs no build.
+   and **Show map**, **Show symbols** and **Next event large** (all on to start with, except the map and the next event
+   large) are settings of the screen, for all its tiles of Upcoming Events: on the screen's own settings page (hold the
+   top bar, Settings, Plugins), in the plugin's details on the screen's Plugins tab in Tessera, or in Home Assistant. A
+   change needs no build.
+
+## Symbols and the next event large
+
+- **Show symbols** puts a symbol before a title, found by its words, in German and English so far: "dentist" or "doctor" a
+  cross, "birthday" a cake, "football" a runner, "bins" a bin. The precise one goes before the general one, then the first
+  in the title counts. Without a known word there is no symbol, and the title stays in line with the others.
+- An emoji in the title chooses the symbol as well, and is not shown itself.
+- Words of your own go into the text **Upcoming Events own symbol words** of the screen's device in Home Assistant, each
+  with a word that has a symbol, or an emoji: `JHV = meeting, Rex = dog, Skat = 🎮`. At most 250 characters.
+- The symbols are Tessera's own. It has no scissors and no tooth, so a hairdresser gets none and a dentist the cross.
+- **Next event large** shows today's next event with a time large at the top: "In 25 min", its title, time, place and
+  weather, and while it runs how much is left. It needs a tile with room for two more events under it; else, and on days
+  without another event, the tile shows the list alone.
+- Neither is there on the 2.8-inch screens, which have too little room.
 
 ## Good to know
 

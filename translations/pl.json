@@ -9,6 +9,10 @@
     "all_day": "cały dzień",
     "now": "teraz",
     "until": "do {date}",
+    "in": "Za {x}",
+    "left": "jeszcze {x}",
+    "unit_min": "{n} min",
+    "unit_h": "{n} godz.",
     "none": "Brak wydarzeń",
     "none_day": "Brak wydarzeń w ciągu najbliższych 24 godzin",
     "none_days": "Brak wydarzeń w ciągu najbliższego dnia | Brak wydarzeń w ciągu najbliższych {n} dni | Brak wydarzeń w ciągu najbliższych {n} dni",
@@ -41,7 +45,9 @@
     "setting_map": "Pokaż mapę",
     "setting_weather": "Pokaż pogodę",
     "setting_names": "Pokaż nazwy kalendarzy",
-    "setting_all_day": "Pokaż całodniowe"
+    "setting_all_day": "Pokaż całodniowe",
+    "setting_signs": "Pokaż symbole",
+    "setting_next": "Następne wydarzenie duże"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Pokaż nazwy kalendarzy",
     "setting_names_hint": "Z którego kalendarza jest wydarzenie, w kolorze obok niego, na kafelkach z więcej niż jednym kalendarzem.",
     "setting_all_day": "Pokaż całodniowe",
-    "setting_all_day_hint": "Święta, urodziny: wydarzenia bez godziny, na każdym kafelku tego ekranu."
+    "setting_all_day_hint": "Święta, urodziny: wydarzenia bez godziny, na każdym kafelku tego ekranu.",
+    "setting_signs": "Pokaż symbole",
+    "setting_signs_hint": "Symbol przed tytułem, rozpoznany po słowach, np. tort przy urodzinach. Nie na ekranach 2,8 cala.",
+    "setting_next": "Następne wydarzenie duże",
+    "setting_next_hint": "Następne wydarzenie dnia duże u góry, z czasem do niego. Zajmuje miejsce jednego lub dwóch wydarzeń."
   }
 }

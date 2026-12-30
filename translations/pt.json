@@ -9,6 +9,10 @@
     "all_day": "todo o dia",
     "now": "agora",
     "until": "até {date}",
+    "in": "Em {x}",
+    "left": "faltam {x}",
+    "unit_min": "{n} min",
+    "unit_h": "{n} h",
     "none": "Sem eventos",
     "none_day": "Sem eventos nas próximas 24 horas",
     "none_days": "Sem eventos no próximo dia | Sem eventos nos próximos {n} dias",
@@ -41,7 +45,9 @@
     "setting_map": "Mostrar mapa",
     "setting_weather": "Mostrar meteorologia",
     "setting_names": "Mostrar calendários",
-    "setting_all_day": "Mostrar dias inteiros"
+    "setting_all_day": "Mostrar dias inteiros",
+    "setting_signs": "Mostrar símbolos",
+    "setting_next": "Próximo evento em grande"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Mostrar calendários",
     "setting_names_hint": "De que calendário é um evento, a cores ao lado, em mosaicos com mais de um calendário.",
     "setting_all_day": "Mostrar dias inteiros",
-    "setting_all_day_hint": "Férias, aniversários: eventos sem hora, em cada mosaico deste ecrã."
+    "setting_all_day_hint": "Férias, aniversários: eventos sem hora, em cada mosaico deste ecrã.",
+    "setting_signs": "Mostrar símbolos",
+    "setting_signs_hint": "Um símbolo antes do título, reconhecido pelas palavras, como um bolo num aniversário. Não em 2,8 polegadas.",
+    "setting_next": "Próximo evento em grande",
+    "setting_next_hint": "O próximo evento de hoje em grande, no topo, com o tempo que falta. Ocupa o espaço de um ou dois eventos."
   }
 }

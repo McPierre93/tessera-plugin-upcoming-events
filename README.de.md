@@ -39,10 +39,28 @@ Streifen in der Farbe seines Kalenders.
    **Aus** oder lass **Wetter** leer, um es auszublenden: Dann wird es weder angezeigt noch abgefragt und braucht keinen
    Platz.
 5. Optional: **Ort anzeigen**, **Endzeit anzeigen**, **Wetter anzeigen**, **Kalendernamen anzeigen**, **Ganztägige
-   Termine anzeigen** und **Karte anzeigen** (anfangs alle an, außer der Karte) gelten für alle Upcoming-Events-Kacheln
+   Termine anzeigen**, **Karte anzeigen**, **Symbole anzeigen** und **Nächster Termin groß** (anfangs alle an, außer der
+   Karte und dem großen Termin) gelten für alle Upcoming-Events-Kacheln
    eines Displays. Du findest sie direkt auf dem Display (obere Leiste gedrückt halten, Einstellungen, Plugins), in
    Tessera in den Details des Plugins unter Plugins beim Display oder in Home Assistant. Eine Änderung braucht keinen
    neuen Build.
+
+## Symbole und der nächste Termin groß
+
+- **Symbole anzeigen** setzt ein Symbol vor den Titel, erkannt an seinen Wörtern, bisher auf Deutsch und Englisch: bei
+  "Zahnarzt" oder "Arzt" ein Kreuz, bei "Geburtstag" eine Torte, bei "Kinderturnen" ein Läufer, bei "Restmüll" eine Tonne.
+  Das genaue Symbol geht vor dem allgemeinen, sonst zählt das erste im Titel. Ohne bekanntes Wort gibt es kein Symbol, und
+  der Titel bleibt auf einer Linie mit den anderen.
+- Auch ein Emoji im Titel bestimmt das Symbol. Das Emoji selbst wird nicht angezeigt.
+- Eigene Wörter trägst du in Home Assistant beim Gerät des Displays unter **Upcoming Events own symbol words** ein, jedes
+  mit einem Wort, das ein Symbol hat, oder mit einem Emoji: `JHV = Verein, Rex = Hund, Skat = 🎮`. Höchstens 250
+  Zeichen.
+- Die Symbole sind die von Tessera. Eine Schere und einen Zahn gibt es dort nicht: Der Friseur bekommt keins, der Zahnarzt
+  das Kreuz.
+- **Nächster Termin groß** zeigt den nächsten Termin von heute mit Uhrzeit groß oben: "In 25 Min.", Titel, Uhrzeit, Ort und
+  Wetter, und während er läuft, wie lange noch. Dafür müssen darunter noch zwei weitere Termine passen. Sonst, und an
+  Tagen ohne weiteren Termin, zeigt die Kachel nur die Liste.
+- Auf Displays mit 2,8 Zoll gibt es beides nicht, dort ist zu wenig Platz.
 
 ## Gut zu wissen
 

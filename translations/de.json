@@ -7,6 +7,10 @@
     "all_day": "ganztägig",
     "now": "jetzt",
     "until": "bis {date}",
+    "in": "In {x}",
+    "left": "noch {x}",
+    "unit_min": "{n} Min.",
+    "unit_h": "{n} Std.",
     "none": "Keine Termine",
     "none_day": "Keine Termine in den nächsten 24 Stunden",
     "none_days": "Keine Termine im nächsten Tag | Keine Termine in den nächsten {n} Tagen",
@@ -23,7 +27,9 @@
     "setting_map": "Karte anzeigen",
     "setting_weather": "Wetter anzeigen",
     "setting_names": "Kalendernamen anzeigen",
-    "setting_all_day": "Ganztägige Termine anzeigen"
+    "setting_all_day": "Ganztägige Termine anzeigen",
+    "setting_signs": "Symbole anzeigen",
+    "setting_next": "Nächster Termin groß"
   },
   "app": {
     "name": "Upcoming Events",
@@ -58,6 +64,10 @@
     "setting_names": "Kalendernamen anzeigen",
     "setting_names_hint": "Wem ein Termin gehört, farbig neben ihm, auf Kacheln mit mehreren Kalendern.",
     "setting_all_day": "Ganztägige Termine anzeigen",
-    "setting_all_day_hint": "Feiertage, Ferien, Geburtstage: Termine ohne Uhrzeit, auf jeder Kachel dieses Displays."
+    "setting_all_day_hint": "Feiertage, Ferien, Geburtstage: Termine ohne Uhrzeit, auf jeder Kachel dieses Displays.",
+    "setting_signs": "Symbole anzeigen",
+    "setting_signs_hint": "Ein Symbol vor dem Titel, erkannt an seinen Wörtern, etwa eine Torte beim Geburtstag. Nicht auf 2,8 Zoll.",
+    "setting_next": "Nächster Termin groß",
+    "setting_next_hint": "Der nächste Termin von heute steht groß oben, mit der Zeit bis dahin. Braucht den Platz von ein bis zwei Terminen."
   }
 }

@@ -15,7 +15,7 @@ topics: [calendar]
 requires:
   esphome: 2026.6.2
 boards: any
-flash_kb: 20
+flash_kb: 28
 
 permissions:
   # The events of the tile's calendars, asked through the app; the answer comes back unmapped (bounded by the app),
@@ -28,7 +28,7 @@ permissions:
 attributes: [ai-developed, cloud]
 privacy: https://github.com/McPierre93/tessera-plugin-upcoming-events#privacy
 
-# Six settings of plugin.yaml, for every tile of the plugin on a screen: in the plugin's details in Tessera, in Home
+# Eight settings of plugin.yaml, for every tile of the plugin on a screen: in the plugin's details in Tessera, in Home
 # Assistant and on the screen's own settings page. A change takes effect at once, without a build.
 settings:
   - { key: upcoming_events_show_location, label: setting_location, hint: setting_location_hint }
@@ -37,6 +37,8 @@ settings:
   - { key: upcoming_events_show_weather, label: setting_weather, hint: setting_weather_hint }
   - { key: upcoming_events_show_calendar_names, label: setting_names, hint: setting_names_hint }
   - { key: upcoming_events_show_whole_days, label: setting_all_day, hint: setting_all_day_hint }
+  - { key: upcoming_events_show_symbols, label: setting_signs, hint: setting_signs_hint }
+  - { key: upcoming_events_next_event_large, label: setting_next, hint: setting_next_hint }
 
 # Where a tapped event's place is: asked by the screen with the place (`fetch:where`), once a month per place at most.
 fetch:

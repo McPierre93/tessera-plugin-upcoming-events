@@ -1,6 +1,12 @@
 # Changelog
 
 ## 1.3.2 - 2026-12-30
+- A symbol before an event's title, found by its words: a cake for a birthday, a cross for a doctor, a car for the garage,
+  in German and English so far. An emoji in the title gives it too, and **Upcoming Events own symbol words** in Home
+  Assistant takes words of your own. An event without a known word gets none, and every title starts at the same place.
+  On to start with, off with **Show symbols**; not on the 2.8-inch screens.
+- **Next event large** (off to start with): today's next event stands large at the top, with the time left until it, its
+  place and the weather, and a bar while it runs.
 - The calendars' names and the weather have a column of their own at the right of a tile. Titles and places end before it,
   also on days the forecast does not have yet, so the list keeps one tidy edge.
 - A place too long for its line loses only its last parts, from comma to comma ("Harbour Street 12, Hamburg" for

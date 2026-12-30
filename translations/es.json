@@ -9,6 +9,10 @@
     "all_day": "todo el día",
     "now": "ahora",
     "until": "hasta el {date}",
+    "in": "En {x}",
+    "left": "quedan {x}",
+    "unit_min": "{n} min",
+    "unit_h": "{n} h",
     "none": "Sin eventos",
     "none_day": "Sin eventos en las próximas 24 horas",
     "none_days": "Sin eventos en el próximo día | Sin eventos en los próximos {n} días",
@@ -41,7 +45,9 @@
     "setting_map": "Mostrar el mapa",
     "setting_weather": "Mostrar el tiempo",
     "setting_names": "Mostrar los calendarios",
-    "setting_all_day": "Mostrar días completos"
+    "setting_all_day": "Mostrar días completos",
+    "setting_signs": "Mostrar símbolos",
+    "setting_next": "Próximo evento en grande"
   },
   "app": {
     "name": "Upcoming Events",
@@ -88,6 +94,10 @@
     "setting_names": "Mostrar los calendarios",
     "setting_names_hint": "De qué calendario es un evento, en color a su lado, en mosaicos con más de un calendario.",
     "setting_all_day": "Mostrar días completos",
-    "setting_all_day_hint": "Vacaciones, cumpleaños: eventos sin hora, en cada mosaico de esta pantalla."
+    "setting_all_day_hint": "Vacaciones, cumpleaños: eventos sin hora, en cada mosaico de esta pantalla.",
+    "setting_signs": "Mostrar símbolos",
+    "setting_signs_hint": "Un símbolo antes del título, reconocido por sus palabras, como una tarta en un cumpleaños. No en 2,8 pulgadas.",
+    "setting_next": "Próximo evento en grande",
+    "setting_next_hint": "El próximo evento de hoy, en grande arriba, con el tiempo que falta. Ocupa el espacio de uno o dos eventos."
   }
 }

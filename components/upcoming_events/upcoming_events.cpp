@@ -1,4 +1,5 @@
 #include "upcoming_events.h"
+#include "signs.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -147,6 +148,82 @@ static std::string capitals(const std::string &text) {
     out[++i] = static_cast<char>(0x80 | (code & 0x3F));
   }
   return out;
+}
+
+// A text as the signs' words are written: in capitals, a letter with marks as the letters it stands for (AE for Ä, SS for
+// ß, E for É); a letter of another alphabet stays, a sign beyond (an emoji, a long dash) becomes a space.
+static std::string folded(const char *text) {
+  const std::string from = capitals(text);
+  std::string out;
+  for (size_t i = 0; i < from.size(); ++i) {
+    const unsigned char c = static_cast<unsigned char>(from[i]);
+    if (c < 0x80) {
+      out += from[i];
+    } else if (c >= 0xE0) {
+      while (i + 1 < from.size() && (from[i + 1] & 0xC0) == 0x80) ++i;
+      out += ' ';
+    } else if (c == 0xC3 && i + 1 < from.size()) {
+      static const char *LETTERS = "AAAAAAACEEEEIIIIDNOOOOO OUUUUYT";
+      const unsigned n = static_cast<unsigned char>(from[++i]) - 0x80u;
+      if (n == 0x04) out += "AE";
+      else if (n == 0x16) out += "OE";
+      else if (n == 0x1C) out += "UE";
+      else if (n == 0x1F) out += "SS";
+      else out += n < 0x1F ? LETTERS[n] : ' ';
+    } else {
+      out += from[i];
+    }
+  }
+  return out;
+}
+
+// A title as it is shown: without the emoji the screen's fonts lack, which would leave holes.
+static std::string without_emoji(const char *text) {
+  std::string out;
+  const size_t size = strlen(text);
+  for (size_t at = 0; at < size;) {
+    const size_t from = at;
+    if (signs::is_emoji(signs::next_char(text, size, at))) continue;
+    if (text[from] == ' ' && (out.empty() || out.back() == ' ')) continue;
+    out.append(text + from, at - from);
+  }
+  while (!out.empty() && out.back() == ' ') out.pop_back();
+  return out.empty() ? std::string(text) : out;
+}
+
+// The sign a person's own words give a title: "JHV = Verein, Püppi = Hund", each with a word that has a sign (or an
+// emoji) at its right.
+static uint32_t own_sign(const std::string &title, const std::string &own) {
+  for (size_t at = 0; at < own.size();) {
+    const size_t end = std::min(own.find_first_of(",;\n", at), own.size());
+    const std::string pair = own.substr(at, end - at);
+    at = end + 1;
+    const size_t is = pair.find('=');
+    if (is == std::string::npos) continue;
+    std::string word = folded(pair.substr(0, is).c_str());
+    while (!word.empty() && word.back() == ' ') word.pop_back();
+    word.erase(0, std::min(word.find_first_not_of(' '), word.size()));
+    if (word.empty() || signs::find_word(title, word.c_str(), word.size()) == std::string::npos) continue;
+    const std::string kind = pair.substr(is + 1);
+    const uint32_t emoji = signs::emoji_sign(kind.c_str());
+    return emoji ? emoji : signs::find(folded(kind.c_str()), false);
+  }
+  return 0;
+}
+
+// The sign before an event: of an emoji in its title, a person's own words, the words known, and last its place, as far
+// as that is a name and no street ("Praxis Dr. Meier", not "An der Schule 6"). 0 for none: never a guess.
+static uint32_t sign_of(const char *title, const char *where, const std::string &own) {
+  uint32_t icon = signs::emoji_sign(title);
+  const std::string words = folded(title);
+  if (!icon) icon = own_sign(words, own);
+  if (!icon) icon = signs::find(words, false);
+  if (!icon) {
+    std::string name = folded(where);
+    name.resize(std::min(name.find(','), name.size()));
+    if (name.find_first_of("0123456789") == std::string::npos) icon = signs::find(name, true);
+  }
+  return icon && ui::covers(ui::icon(icon), Font::ICON_SMALL) ? icon : 0;
 }
 
 static std::string two(unsigned n) {
@@ -514,6 +591,7 @@ static constexpr int WEATHER_ROWS = 16;  // rows with a place for their day's we
 struct Row {
   // who: the calendar's name, in its colour; pin: the sign before the place on the second line
   lv_obj_t *glow{}, *stripe{}, *time{}, *title{}, *who{}, *pin{}, *meta{};
+  // pin also carries the event's sign, on a line of its own above it, beside the title.
   lv_obj_t *sky{}, *degrees{};  // the day's weather at the right of the second line, when a weather entity is chosen
 };
 
@@ -584,6 +662,16 @@ class AgendaTile : public tessera::Tile {
         shown(row.degrees, false);
       }
     }
+    // The next event large, on top of the list: the first row, with these parts beside its own. Not on the small look.
+    if (ui::large()) {
+      lv_obj_t *const box = rows_[0].glow;
+      hero_sign_ = ui::label(box, Font::ICON, theme::INK);
+      hero_when_ = ui::label(box, Font::BODY, theme::INK_SOFT);
+      hero_track_ = ui::block(box, theme::TRACK);
+      hero_bar_ = ui::block(box, theme::ACCENT_ICON);
+      for (lv_obj_t *part : {hero_track_, hero_bar_}) lv_obj_set_style_radius(part, LV_RADIUS_CIRCLE, 0);
+      for (lv_obj_t *part : {hero_sign_, hero_when_, hero_track_, hero_bar_}) shown(part, false);
+    }
     for (auto &head : heads_) {
       head = ui::label(c.parent, Font::BODY, theme::MUTED);
       shown(head, false);
@@ -633,6 +721,14 @@ class AgendaTile : public tessera::Tile {
       show_sky_ = sky;
       dirty_ = true;
     }
+    const bool signs = plugin_->show_signs(), large = plugin_->next_large();
+    const uint32_t words = fnv1_hash(plugin_->own_words());
+    if (signs != show_signs_ || large != next_large_ || words != words_) {
+      show_signs_ = signs;
+      next_large_ = large;
+      words_ = words;
+      dirty_ = true;
+    }
     // A new day: ask again shortly after midnight, and the headings move.
     const int32_t today = local_day(epoch);
     if (today != today_) {
@@ -662,6 +758,12 @@ class AgendaTile : public tessera::Tile {
       if (row.sky) ui::set_color(row.sky, theme::MUTED);
       if (row.degrees) ui::set_color(row.degrees, theme::INK_SOFT);
       fill(row.glow, ui::color(theme::ACCENT_TINT));
+    }
+    if (hero_when_) {
+      ui::set_color(hero_sign_, theme::INK);
+      ui::set_color(hero_when_, theme::INK_SOFT);
+      fill(hero_track_, ui::color(theme::TRACK));
+      fill(hero_bar_, ui::color(theme::ACCENT_ICON));
     }
     for (auto &head : heads_) ui::set_color(head, theme::MUTED);
     ui::set_color(middle_, theme::MUTED);
@@ -725,7 +827,7 @@ class AgendaTile : public tessera::Tile {
     detail = Detail();
     snprintf(detail.calendar, sizeof(detail.calendar), "%s", slot_name(e.slot).c_str());
     detail.hue = slots_[e.slot].hue;
-    snprintf(detail.title, sizeof(detail.title), "%s", e.title);
+    snprintf(detail.title, sizeof(detail.title), "%s", without_emoji(e.title).c_str());
     snprintf(detail.when, sizeof(detail.when), "%s", when_of(e).c_str());
     snprintf(detail.place, sizeof(detail.place), "%s", e.place);
     tessera::show_popup(plugin_, "details", []() -> tessera::Popup * { return new DetailPopup(); });
@@ -1118,19 +1220,46 @@ class AgendaTile : public tessera::Tile {
     return strchr(slots_[s].entity, '.') + 1;
   }
 
-  void lay_out(const int *order, int count, uint32_t now, int gap, const std::string &note, int note_w, int weather_w,
+  // How long, in short: "25 Min.", "1 Std. 30 Min.", from three hours on "3 Std.".
+  std::string span_of(uint32_t seconds) const {
+    const int minutes = std::max(1, static_cast<int>((seconds + 59) / 60));
+    if (minutes < 60) return tessera::format(word("unit_min"), minutes);
+    if (minutes >= 180) return tessera::format(word("unit_h"), (minutes + 30) / 60);
+    const std::string hours = tessera::format(word("unit_h"), minutes / 60);
+    return minutes % 60 ? hours + " " + tessera::format(word("unit_min"), minutes % 60) : hours;
+  }
+
+  void lay_out(const int *all, int count, uint32_t now, int gap, const std::string &note, int note_w, int weather_w,
                int head_line, int &used_rows, int &used_heads) {
     // The words of each event that may show, for the width of the time column.
     // `sky`: the weather of the day it stands under, when the forecast has that day (then it has a second line).
-    struct Words { std::string time, where, until; bool running; int32_t day; const Forecast *sky; };
+    struct Words { std::string time, title, where, until; bool running; int32_t day; const Forecast *sky; uint32_t sign; };
     Words words[MAX_ROWS];
-    const int n = std::min(count, MAX_ROWS);
-    for (int i = 0; i < n; ++i) {
-      const Event &e = events_[order[i]];
-      words[i].day = std::max(e.first_day, today_);
-      words_of(e, words[i].day, now, words[i].time, words[i].where, words[i].until, words[i].running);
-      words[i].sky = weather_days_ && show_sky_ ? forecast_of(words[i].day) : nullptr;
+    int order[MAX_KEPT];
+    int n = 0;
+    const std::string own = plugin_->own_words();
+    const bool signs = show_signs_ && ui::large();
+
+    // The next event large: the first with a time that starts today (none that goes on for days), else none.
+    int hero = -1;
+    for (int i = 0; next_large_ && hero_when_ && hero < 0 && i < count; ++i) {
+      const Event &e = events_[all[i]];
+      if (!e.all_day && e.first_day == today_ && e.last_day <= today_ + 1) hero = all[i];
     }
+    auto choose = [&]() {
+      n = 0;
+      for (int i = 0; i < count && n < MAX_ROWS - (hero >= 0 ? 1 : 0); ++i)
+        if (all[i] != hero) order[n++] = all[i];
+      for (int i = 0; i < n; ++i) {
+        const Event &e = events_[order[i]];
+        words[i].title = without_emoji(e.title);
+        words[i].sign = signs ? sign_of(e.title, e.place, own) : 0;
+        words[i].day = std::max(e.first_day, today_);
+        words_of(e, words[i].day, now, words[i].time, words[i].where, words[i].until, words[i].running);
+        words[i].sky = weather_days_ && show_sky_ ? forecast_of(words[i].day) : nullptr;
+      }
+    };
+    choose();
 
     // A heading's line: the words' height, or with the weather shown the height of its sign. The weather stands at the
     // right of the top line, so a heading there (in the last column) ends before it.
@@ -1143,6 +1272,7 @@ class AgendaTile : public tessera::Tile {
     const int pin_h = ui::line_height(Font::ICON_SMALL);
     const int pin_w = ui::text_width(ui::icon(PIN), Font::ICON_SMALL);
     const int pinned_h = std::max(meta_h, pin_h);
+    const int pin_room = pin_w + ui::px(ui::large() ? 6 : 4);
     // With more than one calendar, each event says whose it is, in the calendar's colour, at the right of its line,
     // unless the screen's setting hides the names.
     bool names = calendars_ > 1 && show_names_;
@@ -1174,6 +1304,111 @@ class AgendaTile : public tessera::Tile {
     bool wrap[MAX_ROWS] = {}, tight[MAX_ROWS] = {};
 
     // How many events `run` placed, and how many of them had to leave their second line out.
+    // The next event large, over the list: how long until it starts (or how long it goes on), its title, when, where
+    // and its weather, and while it runs how far it is.
+    std::string hero_title, hero_count, hero_when, hero_who, hero_where;
+    uint32_t hero_icon = 0;
+    bool hero_runs = false;
+    if (hero >= 0) {
+      const Event &e = events_[hero];
+      hero_runs = e.start <= now;
+      hero_title = without_emoji(e.title);
+      hero_icon = signs ? sign_of(e.title, e.place, own) : 0;
+      hero_who = names ? slot_name(e.slot) : "";
+      hero_where = show_place_ ? e.place : "";
+      if (hero_runs) {
+        const std::string running = word("now");
+        const size_t first = static_cast<unsigned char>(running[0]) >= 0xC0 ? 2 : 1;  // a letter of two bytes
+        hero_count = capitals(running.substr(0, first)) + running.substr(first);
+        hero_count += dot_ + tessera::fill(word("left"), "x", span_of(e.end - now));
+      } else {
+        hero_count = tessera::fill(word("in"), "x", span_of(e.start - now));
+      }
+      hero_when = tessera::clock_text(e.start);
+      if (show_end_ && e.end > e.start) hero_when += dash_ + tessera::clock_text(e.end);
+      if (!hero_runs) hero_when = std::string(word("today")) + ", " + hero_when;
+    }
+    const Forecast *const hero_sky = hero >= 0 && weather_days_ && show_sky_ ? forecast_of(today_) : nullptr;
+    // Lays it out in `col_w`, or only measures it (`dry`): its height.
+    auto lay_hero = [&](int col_w, bool dry) -> int {
+      const int pad = ui::px(12), bar_h = ui::px(6), side_gap = ui::px(12);
+      const int left = pad + stripe_w + ui::px(10), inner = col_w - left - pad;
+      const int count_h = ui::line_height(Font::BODY_LARGE), big_h = ui::line_height(Font::HEADLINE);
+      const int who_w = hero_who.empty() ? 0 : std::min(ui::text_width(hero_who, Font::BODY) + ui::px(2), inner / 3);
+      const int edge = std::max(who_w, sky_room);
+      const int free_w = inner - (edge ? edge + side_gap : 0);
+      const int sign_w = hero_icon ? ui::text_width(ui::icon(hero_icon), Font::ICON) + ui::px(8) : 0;
+      const int lines = std::max(1, lines_of(hero_title, Font::HEADLINE, free_w - sign_w, 2));
+      // The title's lines, with the air its sign needs, which is taller than a line of them.
+      const int sign_h = hero_icon ? ui::line_height(Font::ICON) : 0;
+      const int title_y = pad + count_h + std::max(0, sign_h - big_h) / 2 + ui::px(2);
+      const int when_y = title_y + big_h * lines + (lines == 1 ? std::max(0, sign_h - big_h) / 2 : 0) + ui::px(2);
+      const int where_y = when_y + pinned_h;
+      const int bar_y = where_y + (hero_where.empty() ? 0 : pinned_h) + ui::px(6);
+      const int h = (hero_runs ? bar_y + bar_h : bar_y - ui::px(6)) + pad;
+      if (dry) return h;
+
+      const Event &e = events_[hero];
+      Row &row = rows_[0];
+      const lv_color_t colour = hue_color(slots_[e.slot].hue);
+      hits_[0] = Hit{0, 0, col_w, h, hero};
+      place(row.glow, 0, 0, col_w, h);
+      shown(row.glow, true);
+      lv_obj_set_style_bg_opa(row.glow, hero_runs ? LV_OPA_COVER : LV_OPA_50, 0);
+      fill(row.stripe, colour);
+      place(row.stripe, pad, pad, stripe_w, h - 2 * pad);
+      shown(row.stripe, true);
+      ui::set_font(row.time, Font::BODY_LARGE);
+      ui::set_color(row.time, theme::ACCENT_ICON);
+      ui::set_text(row.time, hero_count);
+      place(row.time, left, pad, inner - (who_w ? who_w + side_gap : 0), count_h);
+      shown(row.time, true);
+      ui::set_text(row.who, hero_who);
+      lv_obj_set_style_text_color(row.who, colour, 0);
+      place(row.who, left + inner - who_w, pad + (count_h - meta_h) / 2, who_w, meta_h);
+      shown(row.who, who_w > 0);
+      if (hero_icon) {
+        ui::set_text(hero_sign_, ui::icon(hero_icon));
+        place(hero_sign_, left, title_y + (big_h - sign_h) / 2, sign_w, sign_h);
+      }
+      ui::set_font(row.title, Font::HEADLINE);
+      ui::set_text(row.title, hero_title);
+      place(row.title, left + sign_w, title_y, free_w - sign_w, big_h * lines);
+      shown(row.title, true);
+      ui::set_text(hero_when_, hero_when);
+      place(hero_when_, left, when_y + (pinned_h - meta_h) / 2, free_w, meta_h);
+      bool pin = false;
+      if (!hero_where.empty()) {
+        ui::set_text(row.meta, second_line(hero_where, "", free_w, pin_room, pin));
+        ui::set_text(row.pin, ui::icon(PIN));
+        place(row.pin, left, where_y + (pinned_h - pin_h) / 2, pin_w, pin_h);
+        place(row.meta, left + pin_room, where_y + (pinned_h - meta_h) / 2, free_w - pin_room, meta_h);
+      }
+      shown(row.pin, pin);
+      shown(row.meta, pin);
+      if (row.sky) {
+        const std::string sign = hero_sky && hero_sky->icon ? ui::icon(hero_sky->icon) : "";
+        const bool has_sign = !sign.empty() && ui::covers(sign.c_str(), Font::ICON_SMALL);
+        const std::string temp = hero_sky && !std::isnan(hero_sky->high) ? degrees_text(hero_sky->high) : "";
+        const int tw = temp.empty() ? 0 : ui::text_width(temp, Font::BODY) + ui::px(2);
+        ui::set_text(row.degrees, temp);
+        place(row.degrees, left + inner - tw, when_y + (pinned_h - meta_h) / 2, tw, meta_h);
+        ui::set_text(row.sky, sign);
+        const int sw = has_sign ? ui::text_width(sign, Font::ICON_SMALL) : 0;
+        place(row.sky, left + inner - tw - sw - ui::px(4), when_y + (pinned_h - pin_h) / 2, sw, pin_h);
+        shown(row.degrees, tw > 0);
+        shown(row.sky, has_sign);
+      }
+      if (hero_runs) {
+        const uint32_t length = std::max<uint32_t>(1, e.end - e.start);
+        const int done = static_cast<int>(static_cast<uint64_t>(inner) * std::min(length, now - e.start) / length);
+        place(hero_track_, left, bar_y, inner, bar_h);
+        place(hero_bar_, left, bar_y, std::max(bar_h, done), bar_h);
+      }
+      return h;
+    };
+    int note_x = 0, note_y = (head_h - text_h) / 2;  // where the first heading stands, for the note beside it
+
     struct Flow { int placed = 0, squeezed = 0, col_w = 0; };
     auto run = [&](int cols, bool dry) -> Flow {
       Flow f;
@@ -1204,11 +1439,17 @@ class AgendaTile : public tessera::Tile {
       names_w = std::min(names_w, line_w / 3);
       // With the title under the time, the name is on the line of the time: only the weather's width counts below it.
       const int edge = std::max(side ? names_w : 0, sky_room);
-      const int title_w = edge ? line_w - edge - side_gap : line_w;
+      const int whole_w = edge ? line_w - edge - side_gap : line_w;
+      // The events' signs stand in a column of their own before the titles, over the pins: kept free for an event
+      // without one, so every title starts at the same place. None where that leaves a title too little.
+      const bool signed_ = signs && !bare && whole_w - pin_room >= title_h * 7;
+      const int lead = signed_ ? pin_room : 0;
+      const int title_w = whole_w - lead;
+      const int base = hero >= 0 ? 1 : 0;  // the first row is the next event large
 
-      int rows = 0, heads = 0, y = 0, col = 0;
+      int rows = 0, heads = 0, y = base ? lay_hero(col_w, dry) : 0, col = 0;
       int32_t day = INT32_MIN;
-      for (int i = 0; i < n && rows < MAX_ROWS; ++i) {
+      for (int i = 0; i < n && rows + base < MAX_ROWS; ++i) {
         const Event &e = events_[order[i]];
         const Words &w = words[i];
         const int x0 = col * (col_w + gutter);
@@ -1219,7 +1460,7 @@ class AgendaTile : public tessera::Tile {
         const std::string who = names ? slot_name(e.slot) : "";
         const int who_w = names ? std::min(ui::text_width(who, Font::BODY) + ui::px(2), line_w / 3) : 0;
         const int who_gap = who_w ? who_w + side_gap : 0;
-        tight[i] = ui::text_width(e.title, Font::TITLE) > title_w;
+        tight[i] = ui::text_width(w.title, Font::TITLE) > title_w;
         const int first_h = line_h + (wrap[i] ? title_h : 0);  // the time and the title, above the second line
         const bool second = !w.where.empty() || !w.until.empty() || w.sky;
         int row_h = first_h + (!second ? 0 : !w.where.empty() || w.sky ? pinned_h : meta_h);
@@ -1250,6 +1491,10 @@ class AgendaTile : public tessera::Tile {
             // the top line of the last column for the weather.
             int right = heads == 0 && !note.empty() ? note_room + ui::px(6) : 0;
             if (y == 0 && col == cols - 1) right += weather_room;
+            if (heads == 0) {
+              note_x = x0;
+              note_y = y + (head_h - text_h) / 2;
+            }
             place(head, x0, y + (head_h - text_h) / 2, col_w - right, text_h);
             shown(head, true);
           }
@@ -1258,8 +1503,8 @@ class AgendaTile : public tessera::Tile {
           day = w.day;
         }
         if (!dry) {
-          hits_[rows] = Hit{x0, y, col_w, row_h, order[i]};
-          Row &row = rows_[rows];
+          hits_[base + rows] = Hit{x0, y, col_w, row_h, order[i]};
+          Row &row = rows_[base + rows];
           const lv_color_t colour = hue_color(slots_[e.slot].hue);
           fill(row.stripe, colour);
           // The row's box holds its parts, placed in it: `at` takes the tile's place and gives the box's.
@@ -1274,7 +1519,8 @@ class AgendaTile : public tessera::Tile {
           ui::set_font(row.time, time_font);
           ui::set_color(row.time, w.running ? theme::ACCENT_ICON : theme::INK_SOFT);
           ui::set_text(row.time, w.time);
-          ui::set_text(row.title, e.title);
+          ui::set_font(row.title, Font::TITLE);
+          ui::set_text(row.title, w.title);
           if (names) {
             ui::set_text(row.who, who);
             lv_obj_set_style_text_color(row.who, colour, 0);
@@ -1282,11 +1528,11 @@ class AgendaTile : public tessera::Tile {
           const int title_lines = wrap[i] ? 2 : 1;
           if (side) {
             at(row.time, x0 + inset, y + (line_h - time_h) / 2, column - ui::px(4), time_h);
-            at(row.title, x0 + inset + column, y + (line_h - title_h) / 2, title_w, title_h * title_lines);
+            at(row.title, x0 + inset + column + lead, y + (line_h - title_h) / 2, title_w, title_h * title_lines);
             if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (line_h - meta_h) / 2, who_w, meta_h);
           } else {
             at(row.time, x0 + inset, y, line_w - who_gap - (bare ? note_room : 0), time_h);
-            at(row.title, x0 + inset, y + time_h, title_w, title_h * title_lines);
+            at(row.title, x0 + inset + lead, y + time_h, title_w, title_h * title_lines);
             if (who_w) at(row.who, x0 + col_w - ui::px(4) - who_w, y + (time_h - meta_h) / 2, who_w, meta_h);
           }
           shown(row.time, true);
@@ -1324,15 +1570,25 @@ class AgendaTile : public tessera::Tile {
             const int mx = x0 + inset + column;
             const int mh = row_h - first_h;
             int room = std::max(0, line_w - (edge ? std::max(sky_w, edge + side_gap) : sky_w));
-            const int pin_room = pin_w + ui::px(ui::large() ? 6 : 4);
             ui::set_text(row.meta, second_line(w.where, w.until, room, pin_room, pin));
             // A date is never cut: until when it goes on may stand in the free part of that column.
-            if (!pin && ui::text_width(w.until, Font::BODY) > room) room = std::max(0, line_w - sky_w);
-            const int indent = pin ? pin_room : 0;
-            if (pin) at(row.pin, mx, y + first_h + (mh - pin_h) / 2, pin_w, pin_h);
+            if (!pin && ui::text_width(w.until, Font::BODY) > room - lead) room = std::max(0, line_w - sky_w);
+            const int indent = pin ? pin_room : lead;
             at(row.meta, mx + indent, y + first_h + (mh - meta_h) / 2, room - indent, meta_h);
           }
-          shown(row.pin, pin);
+          // One label for the sign beside the title and the pin under it, as far apart as the two lines are.
+          // It is as wide as one of them, so the pin goes to a second line without a line break (which the font lacks).
+          const uint32_t sign = signed_ ? w.sign : 0;
+          if (sign || pin) {
+            const int pin_y = y + first_h + (row_h - first_h - pin_h) / 2;
+            const int title_y = side ? y + (line_h - title_h) / 2 : y + time_h;
+            const int sign_y = std::max(y, title_y + (title_h - pin_h) / 2);
+            const int top = sign ? sign_y : pin_y, bottom = (pin ? pin_y : sign_y) + pin_h;
+            lv_obj_set_style_text_line_space(row.pin, sign && pin ? pin_y - sign_y - pin_h : 0, 0);
+            ui::set_text(row.pin, (sign ? ui::icon(sign) : std::string()) + (pin ? ui::icon(PIN) : std::string()));
+            at(row.pin, x0 + inset + column, top, pin_w, bottom - top);
+          }
+          shown(row.pin, sign || pin);
           shown(row.meta, meta);
         }
         ++rows;
@@ -1340,12 +1596,22 @@ class AgendaTile : public tessera::Tile {
       }
       f.placed = rows;
       if (!dry) {
-        used_rows = rows;
+        used_rows = base + rows;
         used_heads = heads;
-        hits_count_ = rows;
+        hits_count_ = base + rows;
+        if (!heads) note_y = y + gap;  // under the next event, when it is the only one
       }
       return f;
     };
+
+    // The next event large only where the list keeps at least two events under it, or all there are.
+    if (hero >= 0) {
+      const int height = lay_hero((width_ - gutter * (max_cols - 1)) / max_cols, true);
+      if (height > list_h || run(max_cols, true).placed < std::min(n, 2)) {
+        hero = -1;
+        choose();
+      }
+    }
 
     // Not even the first event under its heading: the events alone, with their day in place of the end and the name.
     if (n && !run(max_cols, true).placed) {
@@ -1384,7 +1650,13 @@ class AgendaTile : public tessera::Tile {
       ui::set_text(note_, note);
       lv_obj_set_style_text_align(note_, LV_TEXT_ALIGN_RIGHT, 0);
       const int before = cols == 1 ? weather_room : 0;
-      place(note_, col_w - note_w - before, (head_h - text_h) / 2, note_w, text_h);
+      place(note_, note_x + col_w - note_w - before, note_y, note_w, text_h);
+    }
+    if (hero_when_) {
+      shown(hero_sign_, hero >= 0 && hero_icon);
+      shown(hero_when_, hero >= 0);
+      shown(hero_track_, hero >= 0 && hero_runs);
+      shown(hero_bar_, hero >= 0 && hero_runs);
     }
     shown(note_, !note.empty());
   }
@@ -1404,6 +1676,8 @@ class AgendaTile : public tessera::Tile {
   int days_ = 14;
   bool show_place_ = true, show_end_ = true, dirty_ = true;
   bool show_names_ = true, show_all_day_ = true, show_sky_ = true;
+  bool show_signs_ = true, next_large_ = false;
+  uint32_t words_ = 0;  // a hash of the person's own words for the signs
   int32_t today_ = 0;
   uint32_t minute_ = 0;
   const char *dash_ = "-", *dot_ = ", ";  // short signs, chosen again at every paint
@@ -1412,6 +1686,7 @@ class AgendaTile : public tessera::Tile {
   Hit hits_[MAX_ROWS];
   int hits_count_ = 0;
   lv_obj_t *heads_[MAX_HEADS]{};
+  lv_obj_t *hero_sign_{}, *hero_when_{}, *hero_track_{}, *hero_bar_{};  // of the next event large
 
   // The question about the description of a tapped event, and which event it was.
   uint32_t notes_asked_ = 0;
@@ -1452,6 +1727,10 @@ bool UpcomingEvents::settings(tessera::SettingsPage &page) {
   row("setting_names", show_names_);
   row("setting_all_day", show_all_day_);
   row("setting_map", show_map_);
+  if (ui::large()) {  // the small look has room for neither
+    row("setting_signs", show_signs_);
+    row("setting_next", next_large_);
+  }
   return true;
 }
 
