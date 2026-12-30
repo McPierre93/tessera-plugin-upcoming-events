@@ -1,11 +1,12 @@
 # Upcoming Events
 
-**No cloud needed.** Your events, calendars and weather come from your own Home Assistant and stay in your home. Only one
-extra uses a service on the internet: the small map in an event's details (OpenStreetMap). Turn **Show map** off, and
-nothing leaves your home; everything else works just the same. That map is the only reason for the label Cloud.
+**No cloud needed.** Your events, calendars and weather come from your own Home Assistant and stay in your home. Nothing
+leaves it, unless you turn on one extra: the small map in an event's details, which comes from OpenStreetMap. It is off
+to start with, and the only reason for the label Cloud.
 
 The coming events of up to seven Home Assistant calendars as one list on a tile, grouped by day ("Today",
-"Tomorrow", "Tue 22 Dec"), each with its time, title and place (after a pin), and a stripe in the colour of its calendar.
+"Tomorrow", "Tue 22 Dec"), each with its time, title and place (after a pin), and a stripe in the colour of its
+calendar.
 
 - A single cell shows the next event; 2x1 two or three, 2x2 five to seven, a tall tile a long list. A wide tile (four
   cells across on a 10-inch screen, or the whole page) puts the list in columns, read from left to right: up to twenty
@@ -34,10 +35,11 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
    The tile then shows beside each event the weather of its day (its sign and highest temperature) from the entity's
    daily forecast. Each tile has its own, and a change needs no build. Set **Show the weather** to **Off**, or leave
    **Weather** empty, to hide it: the tile then shows no weather, asks for none and keeps no room for it.
-5. Optional: **Show location**, **Show end time**, **Show weather**, **Show calendar names**, **Show all-day events** and
-   **Show map** (all on by default) are settings of the screen, for all its tiles of Upcoming Events: on the screen's
-   own settings page (hold the top bar, Settings, Plugins), in the plugin's details on the screen's Plugins tab in
-   Tessera, or in Home Assistant. A change needs no build.
+5. Optional: **Show location**, **Show end time**, **Show weather**, **Show calendar names**, **Show all-day events**
+and
+   **Show map** (all on to start with, except the map) are settings of the screen, for all its tiles of Upcoming Events:
+   on the screen's own settings page (hold the top bar, Settings, Plugins), in the plugin's details on the screen's
+   Plugins tab in Tessera, or in Home Assistant. A change needs no build.
 
 ## Good to know
 
@@ -60,22 +62,23 @@ The coming events of up to seven Home Assistant calendars as one list on a tile,
   events the latest ones of each calendar are dropped. The tile then shows nothing after the last event it is sure of,
   so no event is missing in between. Lower **Days ahead** if a busy calendar crowds out the others.
 - The colours are the screen's own theme colours nearest to each name, a little darker on the light look.
-- Apart from the map, nothing leaves your home: the plugin talks to Home Assistant only, through the Tessera app.
+- Apart from the map, which is off to start with, nothing leaves your home: the plugin talks to Home Assistant only,
+  through the Tessera app.
 
 ## Privacy
 
-The label Cloud in the Tessera app comes from the map alone: the plugin works fully without it, and with **Show map**
-off nothing leaves your home.
+The label Cloud in the Tessera app comes from the map alone: the plugin works fully without it, and unless you
+turn on **Show map**, nothing leaves your home.
 
-The events, the calendars, the weather and its forecast stay in your home: the plugin asks Home Assistant for them through the
-Tessera app.
+The events, the calendars, the weather and its forecast stay in your home: the plugin asks Home Assistant for them
+through the Tessera app.
 
 Only the map asks a service outside: when you tap an event that has a place, and **Show map** is on, the Tessera app
 sends that place (its text, without the event's title, time or calendar) to OpenStreetMap's search
 (`nominatim.openstreetmap.org`), and loads the map tiles around the place it found (`tile.openstreetmap.org`). The app
 keeps the answer for a month, so a place is asked about once. OpenStreetMap sees your home's internet address, as any
 website you open does: see the [OpenStreetMap Foundation's privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
-Turn **Show map** off, and nothing is sent.
+**Show map** is off until you turn it on; while it is off, nothing is sent.
 
 ## Tested on
 

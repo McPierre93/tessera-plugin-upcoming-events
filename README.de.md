@@ -1,9 +1,9 @@
 # Upcoming Events
 
-**Keine Cloud nötig.** Termine, Kalender und Wetter kommen aus deinem eigenen Home Assistant und bleiben bei dir zu Hause.
-Nur ein Extra nutzt einen Dienst im Internet: die kleine Karte in den Details eines Termins (OpenStreetMap). Schalte
-**Karte anzeigen** aus, und nichts verlässt dein Zuhause; alles andere funktioniert genauso. Nur wegen dieser Karte trägt
-das Plugin den Hinweis auf einen Cloud-Dienst.
+**Keine Cloud nötig.** Termine, Kalender und Wetter kommen aus deinem eigenen Home Assistant und bleiben bei dir zu
+Hause. Nichts davon geht ins Internet, außer du schaltest ein Extra ein: die kleine Karte in den Details eines Termins,
+die von OpenStreetMap kommt. Sie ist anfangs ausgeschaltet, und nur ihretwegen trägt das Plugin den Hinweis auf einen
+Cloud-Dienst.
 
 Die nächsten Termine aus bis zu sieben Home-Assistant-Kalendern als eine Liste auf einer Kachel, nach Tagen geordnet
 ("Heute", "Morgen", "Di, 22.12."). Jeder Termin zeigt Uhrzeit, Titel und Ort (hinter einer Stecknadel) und einen
@@ -15,8 +15,8 @@ Streifen in der Farbe seines Kalenders.
 - Ein laufender Termin zeigt "jetzt" auf einem zart gefärbten Grund, ein ganztägiger "ganztägig". Ein Termin über
   mehrere Tage zeigt "bis Mi, 23.12." und steht unter Heute, solange er läuft.
 - Was nicht passt, wird weggelassen; gescrollt wird nicht.
-- Gibt es keine Termine, steht dort, wie weit die Kachel geschaut hat: "Keine Termine in den nächsten 14 Tagen", mit deiner
-  Einstellung bei **Tage voraus**.
+- Gibt es keine Termine, steht dort, wie weit die Kachel geschaut hat: "Keine Termine in den nächsten 14 Tagen", mit
+  deiner Einstellung bei **Tage voraus**.
 - Ist Home Assistant nicht erreichbar, behält die Kachel ihre letzte Liste und zeigt oben in der Ecke "nicht aktuell".
 
 ![Vom nächsten Termin auf einer Zelle bis zur langen Liste auf einer ganzen Seite](images/every-size.png)
@@ -39,10 +39,10 @@ Streifen in der Farbe seines Kalenders.
    **Aus** oder lass **Wetter** leer, um es auszublenden: Dann wird es weder angezeigt noch abgefragt und braucht keinen
    Platz.
 5. Optional: **Ort anzeigen**, **Endzeit anzeigen**, **Wetter anzeigen**, **Kalendernamen anzeigen**, **Ganztägige
-   Termine anzeigen** und **Karte anzeigen** (alle voreingestellt an) gelten für alle Upcoming-Events-Kacheln eines
-   Displays. Du findest sie direkt auf dem Display (obere Leiste gedrückt halten, Einstellungen, Plugins), in Tessera
-   in den Details des Plugins unter Plugins beim Display oder in Home Assistant. Eine Änderung braucht keinen neuen
-   Build.
+   Termine anzeigen** und **Karte anzeigen** (anfangs alle an, außer der Karte) gelten für alle Upcoming-Events-Kacheln
+   eines Displays. Du findest sie direkt auf dem Display (obere Leiste gedrückt halten, Einstellungen, Plugins), in
+   Tessera in den Details des Plugins unter Plugins beim Display oder in Home Assistant. Eine Änderung braucht keinen
+   neuen Build.
 
 ## Gut zu wissen
 
@@ -66,26 +66,28 @@ Streifen in der Farbe seines Kalenders.
   verbunden.
 - Uhrzeiten erscheinen in der Zeitzone und im Uhrzeitformat des Displays (24 Stunden oder AM/PM).
 - Die Antwort von Home Assistant erreicht das Display auf etwa 3 KB begrenzt: Titel und Orte enden nach 48 Bytes, und
-  bei vielen Terminen fallen die spätesten jedes Kalenders weg. Die Kachel zeigt dann nichts nach dem letzten Termin, bei
-  dem sie sicher ist, damit dazwischen keiner fehlt. Verringere **Tage voraus**, wenn ein voller Kalender die anderen
-  verdrängt.
-- Die Farben sind die Farben des Displays, die dem jeweiligen Namen am nächsten kommen, im hellen Aussehen etwas dunkler.
-- Außer für die Karte verlässt nichts dein Zuhause: Das Plugin spricht nur mit Home Assistant, über die Tessera-App.
+  bei vielen Terminen fallen die spätesten jedes Kalenders weg. Die Kachel zeigt dann nichts nach dem letzten Termin,
+  bei dem sie sicher ist, damit dazwischen keiner fehlt. Verringere **Tage voraus**, wenn ein voller Kalender die
+  anderen verdrängt.
+- Die Farben sind die Farben des Displays, die dem jeweiligen Namen am nächsten kommen, im hellen Aussehen etwas
+  dunkler.
+- Außer für die Karte, die anfangs aus ist, verlässt nichts dein Zuhause: Das Plugin spricht nur mit Home Assistant,
+  über die Tessera-App.
 
 ## Datenschutz
 
 Der Hinweis auf einen Cloud-Dienst in der Tessera-App kommt allein von der Karte. Das Plugin funktioniert ohne sie
-vollständig, und ist **Karte anzeigen** aus, verlässt nichts dein Zuhause.
+vollständig, und solange du **Karte anzeigen** nicht einschaltest, verlässt nichts dein Zuhause.
 
 Termine, Kalender, Wetter und Vorhersage bleiben bei dir: Das Plugin fragt Home Assistant über die Tessera-App danach.
 
-Nur die Karte fragt einen Dienst außerhalb: Tippst du auf einen Termin mit Ort und **Karte anzeigen** ist an, schickt die
-Tessera-App diesen Ort (seinen Text, ohne Titel, Zeit oder Kalender) an die Suche von OpenStreetMap
+Nur die Karte fragt einen Dienst außerhalb: Tippst du auf einen Termin mit Ort und **Karte anzeigen** ist an, schickt
+die Tessera-App diesen Ort (seinen Text, ohne Titel, Zeit oder Kalender) an die Suche von OpenStreetMap
 (`nominatim.openstreetmap.org`) und lädt die Kartenbilder rund um den gefundenen Ort (`tile.openstreetmap.org`). Die App
 merkt sich die Antwort einen Monat lang, fragt also nach einem Ort in dieser Zeit nur einmal. OpenStreetMap sieht dabei
-die Internetadresse deines Anschlusses, wie jede Website, die du öffnest: siehe die
-[Datenschutzerklärung der OpenStreetMap Foundation](https://osmfoundation.org/wiki/Privacy_Policy) (auf Englisch).
-Schalte **Karte anzeigen** aus, und es wird nichts gesendet.
+die Internetadresse deines Anschlusses, wie jede Website, die du öffnest: siehe die [Datenschutzerklärung der
+OpenStreetMap Foundation](https://osmfoundation.org/wiki/Privacy_Policy) (auf Englisch). **Karte anzeigen** ist aus, bis
+du es einschaltest; solange wird nichts gesendet.
 
 ## Getestet auf
 

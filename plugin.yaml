@@ -22,7 +22,7 @@ switch:
     name: "Upcoming Events show map"         # key upcoming_events_show_map
     icon: mdi:map-outline
     optimistic: true
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: RESTORE_DEFAULT_OFF    # it asks a service outside the home, so a person turns it on
     entity_category: config
   - platform: template
     id: upcoming_events_weather

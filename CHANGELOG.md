@@ -6,6 +6,8 @@
 - The day headings are in capitals in every one of these languages.
 - The page Read me is in German too.
 - The description and the top of the page Read me say that no cloud is needed: only the optional map uses one.
+- **Show map** is off on a screen that gets the plugin for the first time, so nothing leaves your home until you turn it on.
+  A screen that has the plugin keeps the setting it has.
 - A tile without events says how far it looked: "No events in the next 7 days", with the days set as **Days ahead**. Where
   that does not fit, it says "No events" as before.
 - A single cell on a small screen (2.8 inches) shows the next event, with its day beside the time, where it was empty.
