@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.3.2 - 2026-12-30
+## 1.3.2 - 2026-12-31
 - A symbol before an event's title, found by its words: a cake for a birthday, a cross for a doctor, a car for the garage,
   in German and English so far. An emoji in the title gives it too, and **Upcoming Events own symbol words** in Home
   Assistant takes words of your own. An event without a known word gets none, and every title starts at the same place.
